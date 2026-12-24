@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Derin Atış: Denizaltı Torpido Simülasyonu</title>
+<meta name="claude:search" content="Tarayıcıda oynanan 3D denizaltı torpido simülasyonu oyunu. Sonar dinlenir, atış çözümü izlenir, tel güdümlü torpido su üstü gemisine ya da denizaltıya yönlendirilir. Kurgusal platform ve temsilî değerler kullanır.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#020a0e;color:#cfeee6;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace}
+[hidden]{display:none!important}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#view{position:relative;flex:1;min-height:0;touch-action:none;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#panel{height:48%;display:flex;flex-direction:column;background:linear-gradient(#061a1c,#030d10);border-top:1px solid #1d6b5c;padding-bottom:env(safe-area-inset-bottom)}
+@media (orientation:landscape){#app{flex-direction:row}#panel{height:auto;width:min(390px,45%);border-top:0;border-left:1px solid #1d6b5c}}
+button{font:inherit;color:#bff5e2;background:#0b2a2a;border:1px solid #1f6a5b;border-radius:6px;padding:7px 8px;cursor:pointer;touch-action:manipulation;user-select:none}
+button:active{transform:scale(.96)}button.on{background:#17604f;border-color:#5cffc4;color:#fff}
+button small{display:block;font-size:9px;opacity:.75}
+button.go{border-color:#ffd75e;color:#ffe9a8}button.fire{background:#3a100d;border-color:#a33;color:#ffb4ab;font-weight:700}
+button.fire.ready{background:#b3261e;color:#fff;box-shadow:0 0 18px #ff4438;animation:p 1s infinite alternate}@keyframes p{to{box-shadow:0 0 4px #ff4438}}
+#top{position:absolute;left:6px;right:6px;top:calc(6px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;pointer-events:none}
+#top>div{display:flex;gap:4px;flex-wrap:wrap}#top button{pointer-events:auto;padding:4px 7px;font-size:11px;background:#04161aCC}#top button.on{background:#17604f}
+#hud{background:#03121599;border:1px solid #1d6b5c66;border-radius:6px;padding:3px 7px;font-size:11px}#hud b{color:#5fbfa5;margin:0 3px 0 9px;font-weight:400}#hud b:first-child{margin-left:0}
+#toast{position:absolute;left:8px;right:8px;bottom:8px;text-align:center;text-shadow:0 1px 4px #000;transition:opacity .4s;opacity:0;pointer-events:none;font-weight:700}
+.warn{color:#ffb36b}.good{color:#7dffb8}
+#peri{position:absolute;inset:0;background:radial-gradient(circle closest-side,transparent 0 94%,#000 96%);touch-action:none}
+#peri:before,#peri:after{content:'';position:absolute;background:#0f08;left:50%;top:8%;bottom:8%;width:1px}
+#peri:after{top:50%;bottom:auto;left:8%;right:8%;width:auto;height:1px}
+#next{padding:5px 8px;color:#ffe39a;font-size:12px;border-bottom:1px solid #12443b;min-height:28px}
+nav{display:flex;gap:3px;padding:4px}nav button{flex:1;padding:6px 2px;font-size:11px}
+#body{flex:1;min-height:0;overflow:auto;padding:0 6px 6px}
+.pane{display:flex;flex-direction:column;gap:6px;min-height:100%}
+.row{display:flex;gap:5px}.row>button{flex:1}
+.st{display:flex;align-items:center;gap:6px}.st span{flex:1}.st b{min-width:70px;text-align:center}.st button{width:46px}
+.data{background:#021012;border:1px solid #12443b;border-radius:6px;padding:6px 8px;font-size:12px}.data i{font-style:normal;color:#56a892}.data em{font-style:normal;color:#ff9a5e;font-weight:700}
+.hint{color:#6fae9d;font-size:11px}
+#map{flex:1;width:100%;min-height:150px;border-radius:6px}
+#wf{width:100%;flex:2;min-height:90px;border-radius:6px;cursor:crosshair}#spec{width:100%;flex:1;min-height:48px;border-radius:6px}
+#log{font-size:11px}#log div{border-bottom:1px solid #0c2b27;padding:3px 0;white-space:pre-wrap}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(#03222acc,#010609f2);z-index:9;overflow:auto}
+.card{max-width:420px;width:100%;text-align:center;margin:auto}.card h1{font-size:30px;letter-spacing:.28em;color:#fff;text-shadow:0 0 22px #35e6b8}
+.card p{margin:10px 0;color:#a9d8cc}.card ol{text-align:left;margin:12px 0 16px 20px;font-size:12px}.card button{width:100%;padding:12px;margin-top:8px}
+</style></head><body>
+<div id="app">
+ <div id="view"><canvas id="gl"></canvas><div id="peri" hidden></div>
+  <div id="top"><div id="hud"></div>
+   <div><button data-cam="own">GEMİMİZ</button><button data-cam="torp">TORPİDO</button><button data-cam="tg">HEDEF</button><button data-cam="peri">PERİSKOP</button></div>
+   <div><button data-time="0">❚❚</button><button data-time="1">×1</button><button data-time="4">×4</button><button data-time="10">×10</button><button id="mute">🔊</button></div>
+  </div><div id="toast"></div></div>
+ <div id="panel"><div id="next"></div>
+  <nav><button data-tab="map">HARİTA</button><button data-tab="sonar">SONAR</button><button data-tab="fire">ATIŞ</button><button data-tab="wire">TEL</button><button data-tab="own">GEMİ</button><button data-tab="log">KAYIT</button></nav>
+  <div id="body">
+   <div class="pane" id="p-map"><canvas id="map"></canvas><div class="row"><button data-a="mz-">− UZAKLAŞ</button><button data-a="mz+">+ YAKLAŞ</button></div></div>
+   <div class="pane" id="p-sonar" hidden><canvas id="wf"></canvas><canvas id="spec"></canvas><div class="row"><button data-a="lst-">◀ DİNLE</button><button data-a="lst+">DİNLE ▶</button><button data-a="ping" class="go">AKTİF PING</button></div><div class="hint">Şelalede bir ize dokun: hidrofon o kerterizi dinler.</div></div>
+   <div class="pane" id="p-fire" hidden></div><div class="pane" id="p-wire" hidden></div><div class="pane" id="p-own" hidden></div>
+   <div class="pane" id="p-log" hidden><div id="log"></div></div>
+  </div></div>
+</div>
+<div class="ov" id="intro"><div class="card"><h1>DERİN ATIŞ</h1><p>Tel güdümlü ağır torpido simülasyonu<br><small>Kurgusal platform, temsilî değerler</small></p>
+<ol><li>SONAR'da teması dinle, HARİTA'da çözümü izle</li><li>ATIŞ'ta kovanı hazırla ve ateşle</li><li>TEL'den torpidoyu yönlendir, torpidodan dinle</li><li>Sivil gemiye (S2) dikkat</li></ol>
+<button id="go-ship" class="go">GÖREV 1: SU ÜSTÜ GEMİSİ</button><button id="go-sub" class="go">GÖREV 2: DÜŞMAN DENİZALTI</button><p class="hint">Sesi aç. Kamerayı parmağınla döndür, iki parmakla yaklaştır.</p></div></div>
+<div class="ov" id="end" hidden><div class="card"><h1 id="endT" style="font-size:22px;letter-spacing:.1em"></h1><p id="endP"></p><button id="watch">SAHNEYİ İZLE</button><button id="again" class="go">YENİ GÖREV</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
+
+const $=s=>document.querySelector(s), D2R=Math.PI/180, KN=0.514444;
+const rnd=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const norm=a=>((a%360)+360)%360, adiff=(a,b)=>((a-b+540)%360)-180;
+const brg=(a,b)=>norm(Math.atan2(b.x-a.x,-(b.z-a.z))/D2R);
+const hdist=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
+const fmt=(a)=>String(Math.round(norm(a))%360).padStart(3,'0')+'°';
+function approachAng(cur,tgt,max){const d=adiff(tgt,cur);return norm(cur+clamp(d,-max,max))}
+const approach=(c,t,m)=>c+clamp(t-c,-m,m);
+function move(o,dt){o.x+=Math.sin(o.hdg*D2R)*o.spd*KN*dt;o.z-=Math.cos(o.hdg*D2R)*o.spd*KN*dt}
+
+/* ---------------- RENDERER ---------------- */
+const cv=$('#gl');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(55,1,0.5,60000);
+const skyCol=new THREE.Color(0x748ca8), deepCol=new THREE.Color(0x04202e);
+scene.fog=new THREE.FogExp2(deepCol.clone(),0.003);
+const hemi=new THREE.HemisphereLight(0xbfe4ff,0x0a2a35,1.6);scene.add(hemi);
+const sunDir=new THREE.Vector3(0.4,0.32,-0.85).normalize();
+const sun=new THREE.DirectionalLight(0xffe2bd,2.4);sun.position.copy(sunDir).multiplyScalar(1000);scene.add(sun);
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),0.55,0.5,0.82);composer.addPass(bloom);composer.addPass(new OutputPass());
+
+/* sky */
+const sky=new THREE.Mesh(new THREE.SphereGeometry(30000,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+uniforms:{sunDir:{value:sunDir},uw:{value:0},depth:{value:0},time:{value:0}},
+vertexShader:`#include <common>
+#include <logdepthbuf_pars_vertex>
+varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+#include <logdepthbuf_vertex>
+}`,
+fragmentShader:`#include <logdepthbuf_pars_fragment>
+uniform vec3 sunDir;uniform float uw,depth,time;varying vec3 v;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}
+void main(){
+#include <logdepthbuf_fragment>
+vec3 d=normalize(v);
+if(uw>.5){float k=clamp(d.y*.8+.35,0.,1.);float att=exp(-depth/160.);
+ vec3 c=mix(vec3(.002,.012,.022),vec3(.015,.16,.22),k*k)*att+vec3(.001,.006,.012);
+ float a=atan(d.x,d.z);float ray=pow(max(0.,n(vec2(a*14.+time*.15,time*.05))*n(vec2(a*31.-time*.2,3.))),2.);
+ c+=vec3(.08,.22,.26)*ray*smoothstep(-.3,.6,d.y)*att;gl_FragColor=vec4(c,1.);return;}
+vec3 c=mix(vec3(.48,.56,.66),vec3(.05,.15,.34),pow(clamp(d.y,0.,1.),.45));
+float s=max(dot(d,sunDir),0.);c+=vec3(1.,.55,.25)*pow(s,8.)*.2+vec3(1.,.85,.6)*pow(s,900.)*6.;
+if(d.y>0.){float cl=fbm(d.xz/(d.y+.12)*1.8+time*.004);c=mix(c,vec3(.82,.76,.74)+vec3(.3,.15,0)*pow(s,4.),smoothstep(.48,.8,cl)*.7*smoothstep(0.,.12,d.y));}
+gl_FragColor=vec4(c,1.);}`}));
+sky.renderOrder=-10;scene.add(sky);
+
+/* ocean: dense near centre, stretched to horizon */
+const og=new THREE.PlaneGeometry(2,2,240,240);og.rotateX(-Math.PI/2);
+{const p=og.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setX(i,Math.sign(x)*Math.pow(Math.abs(x),2.6)*26000);p.setZ(i,Math.sign(z)*Math.pow(Math.abs(z),2.6)*26000)}}
+const oceanMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,
+uniforms:{time:{value:0},sunDir:{value:sunDir}},
+vertexShader:`#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform float time;varying vec3 w;
+float wave(vec2 p){float y=0.;
+y+=.9*sin(dot(p,vec2(.031,.018))+time*.9);y+=.5*sin(dot(p,vec2(-.022,.057))+time*1.3);
+y+=.25*sin(dot(p,vec2(.11,.07))+time*1.9);return y;}
+void main(){vec4 wp=modelMatrix*vec4(position,1.);float f=1.-smoothstep(600.,2500.,length(wp.xz-cameraPosition.xz));
+wp.y+=wave(wp.xz)*f;w=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;
+#include <logdepthbuf_vertex>
+}`,
+fragmentShader:`#include <logdepthbuf_pars_fragment>
+uniform float time;uniform vec3 sunDir;varying vec3 w;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float H(vec2 p){return .9*sin(dot(p,vec2(.031,.018))+time*.9)+.5*sin(dot(p,vec2(-.022,.057))+time*1.3)+.25*sin(dot(p,vec2(.11,.07))+time*1.9)
++.55*n(p*.14+time*vec2(.35,.2))+.22*n(p*.47-time*vec2(.5,.1))+.07*n(p*1.6+time);}
+void main(){
+#include <logdepthbuf_fragment>
+float dist=length(w-cameraPosition);float e=.25+dist*.004;float k=1./(1.+dist*.0016);
+float h0=H(w.xz);vec3 N=normalize(vec3((h0-H(w.xz+vec2(e,0)))/e*k,1.,(h0-H(w.xz+vec2(0,e)))/e*k));
+vec3 V=normalize(cameraPosition-w);
+if(cameraPosition.y<0.){
+ float c=max(dot(-V,N),0.);float win=smoothstep(.62,.78,c);
+ vec3 col=mix(vec3(.008,.07,.10),vec3(.25,.55,.65),win)+vec3(1.,.9,.7)*pow(max(dot(reflect(V,-N),vec3(sunDir.x,-sunDir.y,sunDir.z)),0.),3.)*.05;
+ col+=vec3(.5,.8,.85)*pow(max(dot(-V,normalize(sunDir+vec3(0,1.6,0))+N*.15-.15*vec3(0,1,0)),0.),40.)*.9;
+ col*=exp(cameraPosition.y/180.);
+ float fo=1.-exp(-pow(dist*.0032,2.));col=mix(col,vec3(.004,.04,.062)*exp(cameraPosition.y/160.),fo);
+ gl_FragColor=vec4(col,1.);return;}
+vec3 R=reflect(-V,N);R.y=abs(R.y);
+vec3 sk=mix(vec3(.40,.48,.58),vec3(.05,.15,.34),pow(clamp(R.y,0.,1.),.45));
+float s=max(dot(R,sunDir),0.);sk+=vec3(1.,.55,.25)*pow(s,8.)*.14;
+float F=.02+.98*pow(1.-max(dot(N,V),0.),5.);
+vec3 col=mix(vec3(.004,.042,.062)+vec3(0,.05,.05)*max(h0,0.)*.25,sk,F)+vec3(1.,.8,.5)*pow(s,500.)*1.8;
+col+=vec3(.35)*smoothstep(1.75,2.3,h0)*n(w.xz*1.3)*k;
+col=mix(col,vec3(.45,.53,.63),1.-exp(-dist*.00006));
+gl_FragColor=vec4(col,1.);}`});
+const ocean=new THREE.Mesh(og,oceanMat);ocean.frustumCulled=false;scene.add(ocean);
+
+/* sea bed */
+{const g=new THREE.PlaneGeometry(40000,40000,200,200);g.rotateX(-Math.PI/2);const p=g.attributes.position;
+for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,-420+Math.sin(x*.0021)*30+Math.cos(z*.0033)*25+Math.random()*9)}
+g.computeVertexNormals();scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x1d2a26,roughness:1,flatShading:true})))}
+
+/* ---------------- TEXTURES & MODELS ---------------- */
+function dot(inner,outer){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,31);r.addColorStop(0,inner);r.addColorStop(1,outer);g.fillStyle=r;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const bubbleTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.strokeStyle='rgba(220,250,255,.9)';g.lineWidth=5;g.beginPath();g.arc(32,32,24,0,7);g.stroke();g.fillStyle='rgba(200,240,255,.25)';g.fill();g.fillStyle='#fff';g.beginPath();g.arc(23,23,6,0,7);g.fill();return new THREE.CanvasTexture(c)})();
+const softTex=dot('rgba(255,255,255,1)','rgba(255,255,255,0)');
+const M=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.55,metalness:.35,...o});
+function add(g,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m}
+function lathe(pts,mat,seg=48){const g=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg);g.rotateX(-Math.PI/2);return new THREE.Mesh(g,mat)}
+function prop(n,r,mat){const g=new THREE.Group();const s=new THREE.Shape();s.moveTo(0,0);s.bezierCurveTo(r*.45,r*.15,r*.5,r*.75,r*.12,r);s.bezierCurveTo(-r*.2,r*.8,-r*.12,r*.35,0,0);
+const geo=new THREE.ExtrudeGeometry(s,{depth:r*.04,bevelEnabled:false});
+for(let i=0;i<n;i++){const h=new THREE.Group();h.rotation.z=i/n*Math.PI*2;const b=new THREE.Mesh(geo,mat);b.rotation.y=.5;h.add(b);g.add(h)}
+add(g,new THREE.SphereGeometry(r*.17,12,8),mat);return g}
+/* all models face -Z (north), y=0 at axis */
+function makeSub(color){const g=new THREE.Group();const hm=M(color,{roughness:.42,metalness:.5,emissive:0x06141a});
+const L=[[0.05,-33],[.7,-31],[1.7,-27],[2.8,-20],[3.55,-11],[3.7,0],[3.7,14],[3.45,22],[2.8,28],[1.7,31.5],[.05,33]];
+g.add(lathe(L,hm,64));
+const s=new THREE.Shape();s.moveTo(-6,0);s.lineTo(6,0);s.quadraticCurveTo(5,5,3.6,5.4);s.lineTo(-4.5,5.4);s.quadraticCurveTo(-6,3,-6,0);
+const sg=new THREE.ExtrudeGeometry(s,{depth:1.8,bevelEnabled:true,bevelSize:.45,bevelThickness:.45,bevelSegments:4});sg.rotateY(-Math.PI/2);sg.translate(.9,0,0);add(g,sg,hm,0,3.2,-7);
+for(const [z,h] of [[-9,4],[-7,3],[-5,2]])add(g,new THREE.CylinderGeometry(.14,.14,h,8),M(0x333a3d),0,8.6+h/2,z);
+for(const sx of[-1,1])add(g,new THREE.BoxGeometry(4.5,.28,2),hm,sx*3,6,-8);
+for(let i=0;i<4;i++){const h=new THREE.Group();h.rotation.z=Math.PI/4+i*Math.PI/2;add(h,new THREE.BoxGeometry(.28,4.6,3),hm,0,3.3,26.5);g.add(h)}
+for(let i=-1;i<=1;i+=2)for(let k=0;k<2;k++)add(g,new THREE.TorusGeometry(.33,.09,8,20),M(0x0a0d0e),i*(.7+k*.85),-.8+k*.8,-31+k*1.6).rotation.y=i*.35;
+for(let z=-20;z<=18;z+=4.4)for(const sx of[-1,1])add(g,new THREE.BoxGeometry(.12,.7,2.6),M(0x151b1e),sx*3.68,-1.2,z);
+add(g,new THREE.SphereGeometry(.18),new THREE.MeshBasicMaterial({color:0xff3b30}),-1.4,7.4,-9);
+add(g,new THREE.SphereGeometry(.18),new THREE.MeshBasicMaterial({color:0x34ff6a}),1.4,7.4,-9);
+const p=prop(7,2.6,M(0x9a7b3f,{metalness:.9,roughness:.3}));p.position.z=33.6;g.add(p);g.userData.props=[p];return g}
+function hullGeo(L,B,H){const s=new THREE.Shape();const a=L/2,b=B/2;s.moveTo(0,a);s.bezierCurveTo(b*.55,a*.8,b,a*.45,b,a*.1);s.lineTo(b*.92,-a*.95);s.lineTo(b*.7,-a);s.lineTo(-b*.7,-a);s.lineTo(-b*.92,-a*.95);s.lineTo(-b,a*.1);s.bezierCurveTo(-b,a*.45,-b*.55,a*.8,0,a);
+const g=new THREE.ExtrudeGeometry(s,{depth:H,bevelEnabled:true,bevelSize:.8,bevelThickness:1,bevelSegments:3,curveSegments:24});g.rotateX(-Math.PI/2);return g}
+function makeFrigate(){const g=new THREE.Group();const grey=M(0x737d85,{roughness:.7}),dk=M(0x3a4248),red=M(0x5a201c,{roughness:.8});
+add(g,hullGeo(122,14,5),red,0,-6,0);add(g,hullGeo(124,14.6,6),grey,0,-.6,0);
+add(g,new THREE.BoxGeometry(11,6,30),grey,0,8.4,-6);add(g,new THREE.BoxGeometry(9,4,10),grey,0,13,-14);add(g,new THREE.BoxGeometry(9.2,1,10.2),M(0x101c24,{metalness:.9,roughness:.1}),0,14,-14);
+add(g,new THREE.BoxGeometry(10,5,20),grey,0,8,24);add(g,new THREE.BoxGeometry(4,7,6),dk,0,14,8).rotation.x=-.12;
+add(g,new THREE.CylinderGeometry(.5,1.4,18,6),dk,0,23,-9);for(const y of[24,29])add(g,new THREE.BoxGeometry(8,.3,.3),dk,0,y,-9);
+const radar=add(g,new THREE.BoxGeometry(6,2,.4),dk,0,33,-9);
+add(g,new THREE.SphereGeometry(1.8,16,12),M(0xd8dde0),0,17,22);
+add(g,new THREE.CylinderGeometry(2,2.6,2.4,10),grey,0,6.6,-40);const br=add(g,new THREE.CylinderGeometry(.28,.28,7,8),dk,0,7.4,-45);br.rotation.x=Math.PI/2;
+for(let i=0;i<8;i++)for(let k=0;k<3;k++)add(g,new THREE.BoxGeometry(1,.3,1),M(0x222a30),-3.5+k*3.5,5.55,-34+i*.0+ (i%4)*1.6-(i>3?-1:0));
+for(const sx of[-1,1]){for(let z=-35;z<55;z+=5)add(g,new THREE.CylinderGeometry(.07,.07,1.3),dk,sx*6.6,6.1,z);add(g,new THREE.BoxGeometry(.08,.08,88),dk,sx*6.6,6.7,8)}
+add(g,new THREE.CircleGeometry(5,32),M(0x2c3338),0,5.5,47).rotation.x=-Math.PI/2;
+const props=[];for(const sx of[-3,3]){const p=prop(5,2,M(0x9a7b3f,{metalness:.9}));p.position.set(sx,-5,60);g.add(p);props.push(p)}
+g.userData={props,radar};return g}
+function makeMerchant(){const g=new THREE.Group();add(g,hullGeo(170,26,6),M(0x63231d),0,-9,0);add(g,hullGeo(171,26.4,8),M(0x17242e),0,-2,0);
+const cols=[0xa63d2f,0x2f6f8f,0xc48a2c,0x3c7a4a,0x8a8f94];for(let z=-55;z<35;z+=14)for(let x=-9;x<=9;x+=6)for(let y=0;y<1+Math.floor(Math.random()*3);y++)add(g,new THREE.BoxGeometry(5.6,4.6,13),M(cols[Math.floor(Math.random()*5)],{roughness:.8}),x,10+y*4.8,z);
+add(g,new THREE.BoxGeometry(22,22,14),M(0xdedbd2),0,19,58);add(g,new THREE.BoxGeometry(22.2,2,14.2),M(0x0c1a26),0,27,58);add(g,new THREE.CylinderGeometry(2,2.5,10,12),M(0xb33a27),0,35,62);
+const p=prop(4,4,M(0x9a7b3f,{metalness:.9}));p.position.set(0,-6,84);g.add(p);g.userData={props:[p]};return g}
+function makeTorpedo(){const g=new THREE.Group();const body=M(0x20343a,{metalness:.8,roughness:.25,emissive:0x0a2228});
+g.add(lathe([[.02,-3.1],[.14,-3],[.24,-2.6],[.27,-2],[.27,2],[.2,2.7],[.1,3.1],[.02,3.15]],body,32));
+g.add(lathe([[.02,-3.11],[.15,-3.01],[.245,-2.6],[.268,-2.3],[.02,-2.29]],M(0x0b0e10,{roughness:.8}),32));
+for(const z of[-1.9,-.2,1.6])add(g,new THREE.TorusGeometry(.272,.012,8,32),M(0xd9a520,{emissive:0x5a3c00}),0,0,z);
+for(let i=0;i<4;i++){const h=new THREE.Group();h.rotation.z=i*Math.PI/2;add(h,new THREE.BoxGeometry(.035,.42,.55),body,0,.34,2.55);g.add(h)}
+const a=prop(5,.34,M(0xc9a35a,{metalness:.95,roughness:.25})),b=prop(4,.3,a.children.at(-1).material);a.position.z=3.22;b.position.z=3.45;g.add(a,b);
+g.userData.props=[a,b];return g}
+const wakeTexMat=new THREE.MeshBasicMaterial({color:0xcfe9ee,transparent:true,opacity:.0});
+
+/* ---------------- PARTICLES ---------------- */
+function Particles(n,tex,blend){const geo=new THREE.BufferGeometry();const pos=new Float32Array(n*3).fill(1e7),col=new Float32Array(n*3),size=new Float32Array(n),al=new Float32Array(n);
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('size',new THREE.BufferAttribute(size,1));geo.setAttribute('al',new THREE.BufferAttribute(al,1));
+const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:blend,uniforms:{map:{value:tex},sc:{value:600}},
+vertexShader:`#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute float size,al;attribute vec3 color;uniform float sc;varying vec3 c;varying float a;void main(){c=color;vec4 m=modelViewMatrix*vec4(position,1.);a=al*exp(-length(m.xyz)*.0022);gl_PointSize=min(260.,size*sc/max(.1,-m.z));gl_Position=projectionMatrix*m;
+#include <logdepthbuf_vertex>
+}`,
+fragmentShader:`#include <logdepthbuf_pars_fragment>
+uniform sampler2D map;varying vec3 c;varying float a;void main(){
+#include <logdepthbuf_fragment>
+vec4 t=texture2D(map,gl_PointCoord);gl_FragColor=vec4(c*t.rgb,t.a*a);}`});
+const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;scene.add(pts);const P=[];let i=0;
+return{pts,mat,emit(x,y,z,v,o){const k=i++%n;P[k]={x,y,z,vx:v[0],vy:v[1],vz:v[2],t:0,life:o.life,s:o.size,g:o.grow||0,a:o.a??.8,grav:o.grav||0,surf:o.surf};col.set(o.color,k*3)},
+update(dt){for(let k=0;k<P.length;k++){const p=P[k];if(!p)continue;p.t+=dt;if(p.t>p.life){P[k]=null;al[k]=0;pos[k*3+1]=1e7;continue}p.vy+=p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.surf&&p.y>0)p.y=0;pos.set([p.x,p.y,p.z],k*3);size[k]=p.s+p.g*p.t;al[k]=p.a*(1-p.t/p.life)}
+for(const a in geo.attributes)geo.attributes[a].needsUpdate=true},clear(){P.length=0;al.fill(0);pos.fill(1e7)}}}
+const bubbles=Particles(4000,bubbleTex,THREE.NormalBlending);
+const foam=Particles(2500,softTex,THREE.NormalBlending);
+const fire=Particles(900,softTex,THREE.AdditiveBlending);
+/* marine snow */
+const snowN=1800,snowG=new THREE.BufferGeometry(),snowP=new Float32Array(snowN*3);for(let i=0;i<snowN*3;i++)snowP[i]=rnd(-60,60);
+snowG.setAttribute('position',new THREE.BufferAttribute(snowP,3));
+const snow=new THREE.Points(snowG,new THREE.PointsMaterial({size:.22,map:softTex,transparent:true,opacity:.55,color:0x9fd4d8,depthWrite:false}));snow.frustumCulled=false;scene.add(snow);
+const flash=new THREE.PointLight(0xffb060,0,900,1.2);scene.add(flash);
+const shock=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshBasicMaterial({color:0xbfefff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));scene.add(shock);let shockT=9;
+function explode(x,y,z){flash.position.set(x,y+4,z);flash.intensity=40000;shock.position.set(x,y,z);shockT=0;boomSound();
+for(let i=0;i<260;i++)fire.emit(x+rnd(-4,4),y+rnd(-3,4),z+rnd(-4,4),[rnd(-22,22),rnd(-8,30),rnd(-22,22)],{life:rnd(.6,2.6),size:rnd(3,11),grow:5,color:[1,rnd(.35,.75),.12],grav:-6});
+for(let i=0;i<1400;i++)bubbles.emit(x+rnd(-9,9),y+rnd(-6,6),z+rnd(-9,9),[rnd(-11,11),rnd(-3,12),rnd(-11,11)],{life:rnd(2,8),size:rnd(.4,2.4),color:[.8,.95,1],surf:true});
+if(y>-25)for(let i=0;i<900;i++)foam.emit(x+rnd(-6,6),1,z+rnd(-6,6),[rnd(-6,6),rnd(8,55),rnd(-6,6)],{life:rnd(2,6),size:rnd(4,12),grow:3,color:[.9,.95,1],a:.7,grav:-11})}
+
+/* ---------------- WORLD STATE ---------------- */
+let S,meshes={},started=false,timeScale=1,camMode='own',listenSrc='own',listenBrg=0,tab='map';
+const WEAP={30:{range:40000},50:{range:22000}};
+function mkTarget(type){const b=rnd(0,360),r=rnd(3600,5200);const t={id:'S1',kind:type,x:Math.sin(b*D2R)*r,z:-Math.cos(b*D2R)*r,hdg:norm(b+(Math.random()<.5?90:-90)+rnd(-30,30)),depth:type==='sub'?rnd(70,130):0,spd:type==='sub'?rnd(5,8):rnd(11,15),len:type==='sub'?66:124,blade:type==='sub'?7:5,rpm:type==='sub'?70:110,alive:true,alert:false,decoys:0,nextDecoy:0,sink:0};t.ordHdg=t.hdg;t.ordDepth=t.depth;return t}
+function reset(type){for(const k in meshes){scene.remove(meshes[k])}meshes={};bubbles.clear();foam.clear();fire.clear();
+const tg=mkTarget(type);let mb=brg({x:0,z:0},tg)+rnd(60,140)*(Math.random()<.5?1:-1);
+const mer={id:'S2',kind:'merchant',x:Math.sin(mb*D2R)*4300,z:-Math.cos(mb*D2R)*4300,hdg:rnd(0,360),spd:10,depth:0,len:170,blade:4,rpm:85,alive:true,sink:0};mer.ordHdg=mer.hdg;mer.ordDepth=0;
+S={t:0,own:{x:0,z:0,depth:60,hdg:0,spd:5,ordHdg:0,ordSpd:5,ordDepth:60,len:66},tg,mer,decoys:[],torp:null,tubes:[0,0,0,0],sel:0,
+sol:{q:0,err:rnd(0,360),eh:rnd(-60,60),es:rnd(-5,5),er:rnd(.25,.45)*(Math.random()<.5?-1:1),lastLegHdg:0},marks:[],trail:[],own_trail:[],over:null,shots:0,endT:null,wireWarn:''};
+meshes.own=makeSub(0x2b363b);meshes.tg=type==='sub'?makeSub(0x34302c):makeFrigate();meshes.mer=makeMerchant();
+for(const k in meshes)scene.add(meshes[k]);
+wireGeo=new THREE.BufferGeometry().setFromPoints(Array.from({length:40},()=>new THREE.Vector3()));meshes.wire=new THREE.Line(wireGeo,new THREE.LineBasicMaterial({color:0xffc86b,transparent:true,opacity:.75}));meshes.wire.frustumCulled=false;meshes.wire.visible=false;scene.add(meshes.wire);
+camMode='own';listenSrc='own';listenBrg=brg(S.own,tg);orbit.yaw=35;orbit.pitch=8;orbit.zoom=1;$('#log').innerHTML='';$('#end').hidden=true;
+log('SONAR: Pasif temas S1, kerteriz '+fmt(listenBrg));log('SONAR: İkinci temas S2. Sınıflandırmadan atış yapma.');buildPanels();syncCam()}
+let wireGeo;
+function log(m,c=''){const d=document.createElement('div');d.className=c;const s=Math.floor(S.t);d.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+'  '+m;const L=$('#log');L.prepend(d);while(L.children.length>30)L.lastChild.remove();const t=$('#toast');t.textContent=m;t.className=c;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,3500)}
+
+/* TMA estimate */
+function est(){const s=S.sol,t=S.tg,o=S.own,e=1-s.q;const r=hdist(o,t)*(1+s.er*e),b=brg(o,t)+Math.sin(S.t*.11)*6*e;
+return{x:o.x+Math.sin(b*D2R)*r,z:o.z-Math.cos(b*D2R)*r,r,b,hdg:norm(t.hdg+s.eh*e),spd:Math.max(0,t.spd+s.es*e),depth:t.depth}}
+function intercept(o,e,vt){const rx=e.x-o.x,rz=e.z-o.z,vx=Math.sin(e.hdg*D2R)*e.spd*KN,vz=-Math.cos(e.hdg*D2R)*e.spd*KN,v=vt*KN;
+const a=vx*vx+vz*vz-v*v,b=2*(rx*vx+rz*vz),c=rx*rx+rz*rz,d=b*b-4*a*c;if(d<0)return null;let t=(-b-Math.sqrt(d))/(2*a);if(t<0)t=(-b+Math.sqrt(d))/(2*a);if(t<0)return null;
+return{t,hdg:brg(o,{x:e.x+vx*t,z:e.z+vz*t}),x:e.x+vx*t,z:e.z+vz*t}}
+
+/* ---------------- TUBES / TORPEDO ---------------- */
+const TUBE=['DOLU','SU BASILDI','BASINÇ EŞİT','KAPAK AÇIK','ATILDI'],TACT=['SU BAS','BASINCI EŞİTLE','DIŞ KAPAĞI AÇ'];
+const preset={spd:50,depth:8,enable:1500,pattern:'yılan',mode:'pasif',gyro:null};
+function fire_(){const o=S.own,st=S.tubes[S.sel];
+if(S.over)return log('Görev bitti. Yeni görev başlat.','warn');
+ if(S.torp&&S.torp.alive)return log('Sudaki torpido görevini bitirmeden ikinci atış yok.','warn');
+if(st!==3)return log('Kovan '+(S.sel+1)+' hazır değil.','warn');
+if(o.spd>12)return log('Atış için sürati 12 knot altına indir.','warn');
+const e=est(),ic=intercept(o,e,preset.spd);const g=preset.gyro??(ic?ic.hdg:e.b);
+S.tubes[S.sel]=4;S.shots++;
+S.torp={x:o.x+Math.sin(o.hdg*D2R)*38,z:o.z-Math.cos(o.hdg*D2R)*38,depth:o.depth,hdg:o.hdg,ordHdg:g,ordDepth:preset.depth,spd:18,ordSpd:preset.spd,run:0,used:0,wire:true,enabled:false,manualOff:false,mode:preset.mode,pattern:preset.pattern,enableAt:preset.enable,phase:'intikal',lock:null,reject:new Set(),alive:true,t:0,sw:0,swBase:g,launchHdg:o.hdg,ping:0};
+if(meshes.torp)scene.remove(meshes.torp);meshes.torp=makeTorpedo();scene.add(meshes.torp);
+S.trail=[];meshes.wire.visible=true;launchSound();for(let i=0;i<300;i++)bubbles.emit(S.torp.x+rnd(-2,2),-o.depth+rnd(-2,2),S.torp.z+rnd(-2,2),[rnd(-3,3),rnd(.5,5),rnd(-3,3)],{life:rnd(2,6),size:rnd(.15,.8),color:[.8,.95,1],surf:true});
+log('ATEŞ! Kovan '+(S.sel+1)+'. Torpido suda, tel bağlantısı sağlam. Rota '+fmt(g),'good');camMode='torp';orbit.yaw=25;orbit.pitch=12;orbit.zoom=1;syncCam();setTab('wire')}
+function breakWire(why){const t=S.torp;if(!t||!t.wire)return;t.wire=false;meshes.wire.visible=false;if(listenSrc==='torp')listenSrc='own';log(why+' Torpido otonom moda geçti.','warn');if(!t.enabled&&t.run<t.enableAt){}buildPanels()}
+function endTorp(msg,c){const t=S.torp;t.alive=false;t.wire=false;meshes.wire.visible=false;meshes.torp.visible=false;log(msg,c);if(listenSrc==='torp')listenSrc='own';buildPanels()}
+/* what the torpedo seeker hears */
+function seekerContacts(){const t=S.torp,out=[];const active=t.mode==='aktif';
+const list=[S.tg,S.mer,...S.decoys];for(const c of list){if(!c.alive)continue;const d=hdist(t,c);if(Math.abs(adiff(brg(t,c),t.hdg))>50)continue;
+const rng=c.decoy?1300:active?1900:600+c.spd*85;if(d>rng)continue;out.push({c,d,level:(c.decoy?1.2:active?1:.5+c.spd/20)*(1-d/(rng*1.15))})}
+return out.sort((a,b)=>b.level-a.level)}
+function hullDist(p,c){const hx=Math.sin(c.hdg*D2R),hz=-Math.cos(c.hdg*D2R);const u=clamp((p.x-c.x)*hx+(p.z-c.z)*hz,-c.len/2,c.len/2);return Math.hypot(p.x-c.x-hx*u,p.z-c.z-hz*u)}
+function stepTorp(dt){const t=S.torp;if(!t||!t.alive)return;t.t+=dt;
+t.spd=approach(t.spd,t.ordSpd,5*dt);const cons=t.spd*KN*dt;t.run+=cons;t.used+=cons/WEAP[t.ordSpd].range;
+if(t.t<1.5){/* clear the tube */}else if(!t.enabled&&!t.manualOff&&(t.run>=t.enableAt)){t.enabled=true;t.phase='arama';t.swBase=t.ordHdg;log('Torpido arayıcısı aktif ('+t.mode+' mod).')}
+let want=t.ordHdg,wd=t.ordDepth;
+if(t.enabled){const cs=seekerContacts().filter(k=>!t.reject.has(k.c));
+ if(cs.length){const pick=(t.lock&&cs.find(k=>k.c===t.lock)&&!(cs[0].c.decoy&&Math.random()<dt*.15))?cs.find(k=>k.c===t.lock):cs[0];
+  if(t.lock!==pick.c){t.lock=pick.c;t.phase='güdüm';log('Arayıcı kilitlendi: '+pick.c.id+', '+Math.round(pick.d)+' m','good')}
+  const lead=intercept(t,{x:pick.c.x,z:pick.c.z,hdg:pick.c.hdg,spd:pick.c.spd},Math.max(t.spd,20));
+  want=pick.d>120&&lead?lead.hdg:brg(t,pick.c);t.ordHdg=want;wd=pick.c.depth>0?pick.c.depth:7;t.ordDepth=Math.round(wd)}
+ else{if(t.lock){t.lock=null;t.phase='arama';t.swBase=t.hdg;log('Temas kaybı. Yeniden arama deseni.','warn')}
+  t.sw+=dt;if(t.pattern==='yılan')want=norm(t.swBase+35*Math.sin(t.sw*.16));else want=norm(t.hdg+20);}}
+else t.phase='intikal';
+t.hdg=approachAng(t.hdg,t.t<1.5?t.hdg:want,13*dt);t.depth=approach(t.depth,wd,7*dt);move(t,dt);
+if(t.enabled&&t.mode==='aktif'){t.ping-=dt;if(t.ping<=0){t.ping=t.lock&&hdist(t,t.lock)<400?.6:1.8;if(timeScale<=4)blip(listenSrc==='torp'?.18:.03);S.tg.alert||(hdist(t,S.tg)<2800&&alertTarget('aktif ping'))}}
+/* wire */
+if(t.wire){const o=S.own;let w='';if(o.spd>12)breakWire('TEL KOPTU: gemi sürati 12 knotu aştı.');else if(Math.abs(adiff(o.hdg,t.launchHdg))>100)breakWire('TEL KOPTU: aşırı dönüş.');else if(t.run>22000)breakWire('Tel sonuna ulaşıldı.');else{if(o.spd>9)w='TEL GERGİN: sürati azalt';else if(Math.abs(adiff(o.hdg,t.launchHdg))>70)w='TEL RİSKİ: dönüşü azalt'}S.wireWarn=w}
+/* fuze */
+if(t.run>400){for(const c of[S.tg,S.mer,...S.decoys]){if(!c.alive)continue;const d=hullDist(t,c);const dz=Math.abs(t.depth-(c.depth||6));
+ if(d<(c.decoy?8:11)&&dz<14){explode(t.x,-t.depth,t.z);if(c.decoy){c.alive=false;endTorp('Patlama sahte hedefte. Iska.','warn')}else{c.alive=false;c.spd*=.6;endTorp('PATLAMA! '+(c===S.mer?'Sivil ticaret gemisi vuruldu.':'Hedef isabet aldı.'),c===S.mer?'warn':'good');S.over=c===S.mer?'sivil':'isabet';S.endT=S.t+14;camMode='hit';S.hit=c;orbit.yaw=60;orbit.pitch=14;orbit.zoom=1;timeScale=1;syncCam()}return}}}
+if(t.used>=1)endTorp('Torpidonun enerjisi tükendi.','warn');
+else if(!S.trail.length||hdist(t,S.trail.at(-1))>60)S.trail.push({x:t.x,z:t.z})}
+
+function alertTarget(why){const g=S.tg;if(g.alert||!g.alive)return;g.alert=true;log('SONAR: Hedef manevrada! ('+why+' algılandı)','warn');const from=S.torp&&S.torp.alive?S.torp:S.own;g.ordHdg=norm(brg(from,g)+(Math.random()<.5?1:-1)*rnd(25,75));g.spdOrd=g.kind==='sub'?18:27;if(g.kind==='sub')g.ordDepth=clamp(g.depth+(Math.random()<.5?-50:60),40,220);g.decoys=2;g.nextDecoy=S.t+6}
+function stepWorld(dt){S.t+=dt;const o=S.own,g=S.tg;
+o.hdg=approachAng(o.hdg,o.ordHdg,2.2*dt);o.spd=approach(o.spd,o.ordSpd,.4*dt);o.depth=approach(o.depth,o.ordDepth,1.2*dt);move(o,dt);
+for(const c of[g,S.mer]){if(c.alive){if(c.spdOrd)c.spd=approach(c.spd,c.spdOrd,.45*dt);c.hdg=approachAng(c.hdg,c.ordHdg,(c.alert?3:1)*dt);c.depth=approach(c.depth,c.ordDepth,1.5*dt)}else{c.spd=approach(c.spd,0,.15*dt);c.sink+=dt}move(c,dt)}
+const tp=S.torp;if(tp&&tp.alive&&!g.alert&&g.alive&&hdist(tp,g)<(tp.ordSpd>40?1500:700))alertTarget('torpido pervanesi');
+if(g.decoys>0&&S.t>g.nextDecoy&&g.alive){g.decoys--;g.nextDecoy=S.t+14;const d={id:'D'+(S.decoys.length+1),decoy:true,x:g.x,z:g.z,depth:g.depth||8,hdg:norm(g.hdg+180),spd:3,len:6,alive:true,life:100,blade:3,rpm:200};S.decoys.push(d);log('SONAR: Sahte hedef atıldı!','warn')}
+for(const d of S.decoys)if(d.alive){move(d,dt);d.life-=dt;if(d.life<0)d.alive=false;if(Math.random()<dt*14)bubbles.emit(d.x+rnd(-2,2),-d.depth,d.z+rnd(-2,2),[rnd(-1,1),rnd(1,4),rnd(-1,1)],{life:5,size:rnd(.3,1.2),color:[.8,.95,1],surf:true})}
+/* TMA */
+const s=S.sol;s.q=Math.min(.97,s.q+dt*.0026*(o.spd>10?.3:1));if(Math.abs(adiff(o.hdg,s.lastLegHdg))>35&&S.t>20){s.lastLegHdg=o.hdg;s.q=Math.min(.97,s.q+.22);log('TMA: Manevra sonrası yeni ayak. Çözüm iyileşti.','good')}
+stepTorp(dt);
+if(S.endT&&S.t>S.endT){S.endT=null;showEnd()}}
+function showEnd(){const ok=S.over==='isabet';$('#endT').textContent=ok?'HEDEF İMHA EDİLDİ':'YANLIŞ HEDEF';$('#endT').style.color=ok?'#6dffb0':'#ff6b5e';$('#endP').textContent=(ok?'':'Sivil gemi vuruldu; görev başarısız. ')+'Süre '+Math.floor(S.t/60)+' dk '+Math.floor(S.t%60)+' sn · Atılan torpido '+S.shots+' · Koşu '+(S.torp.run/1000).toFixed(1)+' km';$('#end').hidden=false}
+
+/* ---------------- AUDIO ---------------- */
+let AC,master,an,noiseBuf,chans={},muted=false;
+function initAudio(){if(AC){AC.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();master=AC.createGain();master.gain.value=.8;an=AC.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.75;master.connect(an);an.connect(AC.destination);
+noiseBuf=AC.createBuffer(1,AC.sampleRate*3,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+chan('sea','lowpass',320,.5,0,.16);chan('tg','bandpass',650,.8,9,0);chan('mer','bandpass',300,.9,6,0);chan('torp','bandpass',2600,4,28,0);chan('dec','highpass',1800,.7,17,0)}
+function src(){const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.start(0,Math.random()*2);return s}
+function chan(k,type,f,q,lfoHz,g){const s=src(),fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const am=AC.createGain();am.gain.value=lfoHz?.55:1;let l;if(lfoHz){l=AC.createOscillator();l.type='sawtooth';l.frequency.value=lfoHz;const lg=AC.createGain();lg.gain.value=-.5;l.connect(lg);lg.connect(am.gain);l.start()}
+const out=AC.createGain();out.gain.value=g;s.connect(fl);fl.connect(am);am.connect(out);out.connect(master);chans[k]={out,l}}
+function setG(k,v,hz){const c=chans[k];if(!c)return;c.out.gain.setTargetAtTime(muted?0:v,AC.currentTime,.15);if(hz&&c.l)c.l.frequency.setTargetAtTime(hz,AC.currentTime,.2)}
+function updateAudio(){if(!AC)return;const t=S.torp,fromT=listenSrc==='torp'&&t&&t.alive;const L=fromT?t:S.own,dir=fromT?t.hdg:listenBrg,beam=fromT?35:14;
+const lv=c=>{if(!c.alive)return 0;const a=adiff(brg(L,c),dir),d=hdist(L,c);return Math.exp(-a*a/(beam*beam))*clamp(1.5/(1+d/(fromT?500:2500)),0,1)*(.4+c.spd/20)};
+setG('sea',.14);setG('tg',lv(S.tg)*.9,S.tg.blade*S.tg.rpm/60*(S.tg.spd/(S.tg.kind==='sub'?6:13)));setG('mer',lv(S.mer),S.mer.blade*S.mer.rpm/60);
+let dec=0;for(const d of S.decoys)dec=Math.max(dec,lv(d));setG('dec',dec*.6,17);
+let tv=0;if(t&&t.alive)tv=fromT?.09:Math.exp(-((adiff(brg(S.own,t),listenBrg)/20)**2))*.45+.03;setG('torp',tv,t?t.spd*.6:20)}
+function tone(f,dur,vol,delay=0,f2){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain(),T=AC.currentTime+delay;o.frequency.setValueAtTime(f,T);if(f2)o.frequency.exponentialRampToValueAtTime(f2,T+dur);g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(vol,T+.015);g.gain.exponentialRampToValueAtTime(.001,T+dur);o.connect(g);g.connect(master);o.start(T);o.stop(T+dur+.05)}
+function blip(v){tone(5200,.09,v);tone(5200,.07,v*.3,.35)}
+function burst(f0,f1,dur,vol){if(!AC||muted)return;const s=src(),fl=AC.createBiquadFilter(),g=AC.createGain(),T=AC.currentTime;fl.type='lowpass';fl.frequency.setValueAtTime(f0,T);fl.frequency.exponentialRampToValueAtTime(f1,T+dur);g.gain.setValueAtTime(vol,T);g.gain.exponentialRampToValueAtTime(.001,T+dur);s.connect(fl);fl.connect(g);g.connect(master);s.stop(T+dur+.1)}
+function launchSound(){burst(3500,120,2.5,1.1);tone(90,1.2,.6,0,35)}
+function boomSound(){burst(2500,40,6,2.2);tone(60,3.5,1,0,18)}
+function activePing(){const t=S.tg;if(!t.alive)return;const r=hdist(S.own,t);tone(3300,1.1,.5,0,3200);tone(3280,.8,.16,2*r/1500);S.sol.q=Math.max(S.sol.q,.9);log('AKTİF PING: menzil '+Math.round(r)+' m. Düşman bizi duydu!','warn');alertTarget('aktif sonar')}
+
+/* ---------------- CAMERA ---------------- */
+const orbit={yaw:35,pitch:8,zoom:1};let perBrg=0,perZoom=1;
+const camPos=new THREE.Vector3(),camTgt=new THREE.Vector3();let snap=true;
+function syncCam(){snap=true;document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===camMode));$('#peri').hidden=camMode!=='peri'}
+function updateCamera(dt){let f,dist,base;const o=S.own,t=S.torp;
+if(camMode==='torp'&&!(t&&t.alive)){camMode=S.over?'hit':'own';syncCam()}
+if(camMode==='peri'){const bob=Math.sin(S.t*.9)*.25;camera.position.set(o.x,4.5+bob,o.z);camera.lookAt(o.x+Math.sin(perBrg*D2R)*1000,4.5+bob,o.z-Math.cos(perBrg*D2R)*1000);camera.fov=perZoom>1?7:30;camera.updateProjectionMatrix();return}
+camera.fov=camera.aspect<.8?70:55;camera.updateProjectionMatrix();
+if(camMode==='torp'){f=t;dist=17;base=t.hdg}else if(camMode==='tg'){f=S.tg;dist=f.kind==='sub'?100:190;base=f.hdg}else if(camMode==='hit'){f=S.hit||S.tg;dist=230;base=f.hdg}else{f=o;dist=105;base=o.hdg}
+const y=-f.depth+(camMode==='torp'?0:3);dist*=orbit.zoom;const yaw=(base+180+orbit.yaw)*D2R,p=orbit.pitch*D2R;
+const nt=new THREE.Vector3(f.x,y,f.z);const off=new THREE.Vector3(Math.sin(yaw)*Math.cos(p)*dist,Math.sin(p)*dist,-Math.cos(yaw)*Math.cos(p)*dist);
+if(snap){camPos.copy(off);snap=false}else camPos.lerp(off,1-Math.exp(-dt*5));
+camTgt.copy(nt);camera.position.copy(nt).add(camPos);
+if((camMode==='tg'||camMode==='hit')&&f.depth<5&&camera.position.y<5&&orbit.pitch>=0)camera.position.y=5+dist*Math.sin(p);
+if(Math.abs(camera.position.y)<1.6)camera.position.y=camera.position.y<0?-1.6:1.6;camera.lookAt(camTgt)}
+{const pts=new Map();let pd=0;const v=$('#view');
+v.addEventListener('pointerdown',e=>{if(e.target!==cv&&e.target.id!=='peri')return;pts.set(e.pointerId,[e.clientX,e.clientY]);v.setPointerCapture(e.pointerId)});
+v.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd)orbit.zoom=clamp(orbit.zoom*pd/d,.35,8);pd=d}
+else if(camMode==='peri')perBrg=norm(perBrg-dx*.12/(perZoom>1?4:1));else{orbit.yaw-=dx*.4;orbit.pitch=clamp(orbit.pitch+dy*.3,-60,80)}});
+const up=e=>{pts.delete(e.pointerId);pd=0};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
+v.addEventListener('wheel',e=>{orbit.zoom=clamp(orbit.zoom*(e.deltaY>0?1.1:.9),.35,8);e.preventDefault()},{passive:false})}
+
+/* ---------------- SCENE SYNC ---------------- */
+let emitAcc=0;
+function syncScene(dt,rdt){const sim=dt;const place=(m,c,extraY=0)=>{m.position.set(c.x,-c.depth+extraY,c.z);m.rotation.set(0,-c.hdg*D2R,0,'YXZ')};
+place(meshes.own,S.own);
+for(const [m,c] of[[meshes.tg,S.tg],[meshes.mer,S.mer]]){const bob=c.depth<1?Math.sin(S.t*.8+c.x*.01)*.5:0;place(m,c,bob-Math.min(c.sink*1.1,140));if(c.sink){m.rotation.x=-Math.min(c.sink*.02,.6);m.rotation.z=Math.min(c.sink*.025,.8)}}
+for(const [m,c] of[[meshes.own,S.own],[meshes.tg,S.tg],[meshes.mer,S.mer]]){if(c.alive!==false)for(const p of m.userData.props)p.rotation.z+=rdt*c.spd*.45;if(m.userData.radar)m.userData.radar.rotation.y+=rdt*2}
+emitAcc+=rdt;const tp=S.torp;
+if(tp&&tp.alive){const m=meshes.torp;place(m,tp);m.userData.props[0].rotation.z+=rdt*22;m.userData.props[1].rotation.z-=rdt*22;
+ const fx=Math.sin(tp.hdg*D2R),fz=-Math.cos(tp.hdg*D2R);const travel=Math.min(tp.spd*KN*sim,40),n=Math.min(14,Math.ceil(travel*5));
+ for(let i=0;i<n;i++){const back=3.6+Math.random()*travel;bubbles.emit(tp.x-fx*back+rnd(-.2,.2),-tp.depth+rnd(-.2,.2),tp.z-fz*back+rnd(-.2,.2),[rnd(-.3,.3),rnd(0,.7),rnd(-.3,.3)],{life:rnd(1.5,5),size:rnd(.08,.34),grow:.04,color:[.82,.97,1],a:.75,surf:true})}
+ if(tp.depth<15&&sim)foam.emit(tp.x-fx*14,.4,tp.z-fz*14,[0,0,0],{life:16,size:2.5,grow:.4,color:[.8,.92,.95],a:.4});
+ if(tp.wire){const a=new THREE.Vector3(S.own.x+Math.sin(S.own.hdg*D2R)*31,-S.own.depth-1,S.own.z-Math.cos(S.own.hdg*D2R)*31),b=new THREE.Vector3(tp.x-fx*3.3,-tp.depth,tp.z-fz*3.3),q=wireGeo.attributes.position,len=a.distanceTo(b);
+  for(let i=0;i<40;i++){const u=1-Math.pow(1-i/39,3);const v=a.clone().lerp(b,u);v.y-=Math.sin(Math.PI*u)*Math.min(30,len*.015);q.setXYZ(i,v.x,v.y,v.z)}q.needsUpdate=true}}
+for(const c of[S.tg,S.mer]){if(c.depth<1&&c.alive&&sim&&Math.random()<rdt*14){const fx=Math.sin(c.hdg*D2R),fz=-Math.cos(c.hdg*D2R);for(const s of[-1,1])foam.emit(c.x-fx*c.len*.52+fz*s*3,.5,c.z-fz*c.len*.52-fx*s*3,[-fz*s*1.3,0,fx*s*1.3],{life:28,size:8,grow:1,color:[.85,.93,.95],a:.45})}
+ if(!c.alive&&c.sink<40&&Math.random()<rdt*20){fire.emit(c.x+rnd(-20,20),rnd(4,12),c.z+rnd(-20,20),[rnd(-2,2),rnd(4,12),rnd(-2,2)],{life:2,size:rnd(5,14),color:[1,.4,.08]});foam.emit(c.x+rnd(-20,20),14,c.z+rnd(-20,20),[3,rnd(6,11),1],{life:9,size:9,grow:5,color:[.06,.06,.07],a:.6})}
+ else if(!c.alive&&Math.random()<rdt*30)bubbles.emit(c.x+rnd(-25,25),-Math.min(c.sink,100)-8,c.z+rnd(-25,25),[0,rnd(3,8),0],{life:8,size:rnd(.5,2),color:[.8,.95,1],surf:true})}
+if(S.own.spd>2&&sim&&Math.random()<rdt*S.own.spd*3){const o=S.own;bubbles.emit(o.x-Math.sin(o.hdg*D2R)*35+rnd(-2,2),-o.depth+rnd(-2,2),o.z+Math.cos(o.hdg*D2R)*35+rnd(-2,2),[0,rnd(.3,1),0],{life:5,size:rnd(.1,.4),color:[.7,.9,1],a:.5,surf:true})}
+const fdt=Math.min(rdt*(timeScale?1:0),.05);bubbles.update(fdt);foam.update(fdt);fire.update(fdt);
+flash.intensity*=Math.exp(-rdt*4);shockT+=rdt;const r=shockT*120;shock.scale.setScalar(Math.max(.1,r));shock.material.opacity=Math.max(0,.4-shockT*.45);shock.visible=shockT<1}
+function environment(t){const uw=camera.position.y<0,d=Math.max(0,-camera.position.y);
+sky.position.copy(camera.position);sky.material.uniforms.uw.value=uw?1:0;sky.material.uniforms.depth.value=d;sky.material.uniforms.time.value=t;
+oceanMat.uniforms.time.value=t;ocean.position.set(Math.round(camera.position.x),0,Math.round(camera.position.z));
+if(uw){bloom.strength=.65;renderer.toneMappingExposure=1.15;scene.fog.color.setRGB(.004,.04,.062,THREE.LinearSRGBColorSpace).multiplyScalar(Math.exp(-d/160)+.08);scene.fog.density=.0032;hemi.intensity=1.2+1.6*Math.exp(-d/150);sun.intensity=2.2*Math.exp(-d/130)+.6}
+else{bloom.strength=.28;renderer.toneMappingExposure=.9;scene.fog.color.copy(skyCol);scene.fog.density=.00007;hemi.intensity=1.6;sun.intensity=2.4}
+snow.visible=uw;if(uw){const c=camera.position;for(let i=0;i<snowN;i++){const j=i*3;for(let k=0;k<3;k++){const ck=k===0?c.x:k===1?c.y:c.z;let v=snowP[j+k];v=ck+((((v-ck+60)%120)+120)%120)-60;snowP[j+k]=v}}snowG.attributes.position.needsUpdate=true}}
+
+/* ---------------- 2D DISPLAYS ---------------- */
+function fit(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,r.width,r.height]}
+let mapZoom=1;
+function drawMap(){const c=$('#map');if(!c||!c.offsetParent)return;const[g,W,H]=fit(c);const o=S.own,e=est();
+g.fillStyle='#02110f';g.fillRect(0,0,W,H);const span=Math.max(2500,hdist(o,e)*1.25)/mapZoom,k=Math.min(W,H)/2/span;const cx=(o.x+e.x)/2,cz=(o.z+e.z)/2;const X=p=>W/2+(p.x-cx)*k,Y=p=>H/2+(p.z-cz)*k;
+g.strokeStyle='#0d3a33';g.lineWidth=1;g.font='10px monospace';g.fillStyle='#3c8f7c';for(let r=1;r<=8;r++){g.beginPath();g.arc(X(o),Y(o),r*1000*k,0,7);g.stroke();g.fillText(r+' km',X(o)+3,Y(o)-r*1000*k+11)}
+g.fillText('K ↑',8,14);
+const line=(a,b,col,dash=[],w=1)=>{g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();g.moveTo(X(a),Y(a));g.lineTo(X(b),Y(b));g.stroke();g.setLineDash([])};
+const ray=(from,b,len)=>({x:from.x+Math.sin(b*D2R)*len,z:from.z-Math.cos(b*D2R)*len});
+for(const m of S.marks)line(m,ray(m,m.b,9000),'rgba(255,190,90,.13)');
+line(o,ray(o,brg(o,S.mer),9000),'rgba(150,170,190,.35)',[2,4]);const sm=ray(o,brg(o,S.mer),span*.8);g.fillStyle='#9db0be';g.fillText('S2',X(sm),Y(sm));
+line(o,ray(o,listenBrg,9000),'rgba(90,220,255,.3)',[8,5]);
+g.fillStyle='#ff6b5e';g.strokeStyle='#ff6b5e';g.lineWidth=1.5;g.beginPath();g.arc(X(e),Y(e),Math.max(6,(1-S.sol.q)*e.r*.4*k),0,7);g.setLineDash([3,3]);g.stroke();g.setLineDash([]);
+g.beginPath();g.moveTo(X(e),Y(e)-6);g.lineTo(X(e)+6,Y(e));g.lineTo(X(e),Y(e)+6);g.lineTo(X(e)-6,Y(e));g.closePath();g.fill();line(e,ray(e,e.hdg,e.spd*KN*90),'#ff6b5e',[],2);g.fillText('S1 '+Math.round(S.sol.q*100)+'%',X(e)+9,Y(e)-6);
+const t=S.torp;if(!(t&&t.alive)){const ic=intercept(o,e,preset.spd);if(ic){line(o,ic,'#ffd75e',[5,5]);g.strokeStyle='#ffd75e';g.strokeRect(X(ic)-4,Y(ic)-4,8,8)}}
+if(t&&t.alive){g.strokeStyle='#ffd75e';g.lineWidth=1.5;g.beginPath();g.moveTo(X(o),Y(o));for(const p of S.trail)g.lineTo(X(p),Y(p));g.lineTo(X(t),Y(t));g.globalAlpha=t.wire?1:.35;g.stroke();g.globalAlpha=1;
+ if(t.enabled){const R=(t.mode==='aktif'?1900:1300)*k,a=(t.hdg-90)*D2R;g.fillStyle='rgba(255,215,94,.13)';g.beginPath();g.moveTo(X(t),Y(t));g.arc(X(t),Y(t),R,a-50*D2R,a+50*D2R);g.fill()}
+ g.fillStyle='#fff';g.beginPath();g.arc(X(t),Y(t),4,0,7);g.fill();line(t,ray(t,t.ordHdg,500),'#fff',[2,3]);g.fillText('TRP',X(t)+7,Y(t)+4)}
+g.save();g.translate(X(o),Y(o));g.rotate(o.hdg*D2R);g.fillStyle='#5cffc4';g.beginPath();g.moveTo(0,-10);g.lineTo(6,7);g.lineTo(-6,7);g.fill();g.restore()}
+const water=document.createElement('canvas');water.width=360;water.height=150;const wg=water.getContext('2d');wg.fillStyle='#010a04';wg.fillRect(0,0,360,150);let wfAcc=0,lastMark=-99;
+function waterRow(){wg.drawImage(water,0,1);const img=wg.createImageData(360,1),d=img.data,o=S.own;const list=[S.tg,S.mer,...S.decoys,...(S.torp&&S.torp.alive?[S.torp]:[])].filter(c=>c.alive).map(c=>({b:brg(o,c)+rnd(-.8,.8)*(1+o.spd/6),s:clamp((c===S.torp?1.1:.45+c.spd/18)*(1.5/(1+hdist(o,c)/4000)),0,1.2),w:c===S.torp?1.2:2.2}));
+for(let x=0;x<360;x++){let v=Math.random()*(.16+o.spd*.012);for(const c of list){const a=adiff(x,c.b);v+=c.s*Math.exp(-a*a/(c.w*c.w))*rnd(.7,1.1)}const q=clamp(v,0,1);d[x*4]=q*q*200;d[x*4+1]=20+q*235;d[x*4+2]=q*q*130;d[x*4+3]=255}wg.putImageData(img,0,0)}
+const fbuf=new Uint8Array(512);
+function drawSonar(){const c=$('#wf');if(!c||!c.offsetParent)return;const[g,W,H]=fit(c);g.imageSmoothingEnabled=false;g.drawImage(water,0,0,W,H);
+g.strokeStyle='#6de3ff';g.lineWidth=1.5;const x=listenBrg/360*W;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.fillStyle='#bfeee0';g.font='10px monospace';for(let b=0;b<360;b+=45)g.fillText(String(b).padStart(3,'0'),b/360*W+2,11);
+const[s,sw,sh]=fit($('#spec'));s.fillStyle='#010a04';s.fillRect(0,0,sw,sh);if(an){an.getByteFrequencyData(fbuf);s.fillStyle='#48f0a8';const n=200;for(let i=0;i<n;i++){const v=fbuf[i]/255;s.fillRect(i*sw/n,sh-v*sh,sw/n-.5,v*sh)}}
+s.fillStyle='#bfeee0';s.font='10px monospace';s.fillText('SPEKTRUM (LOFAR)',4,11)}
+
+/* ---------------- UI PANELS ---------------- */
+function setTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='p-'+t)}
+const btn=(a,l,c='')=>`<button data-a="${a}" class="${c}">${l}</button>`;
+const step=(label,id,dec,inc)=>`<div class="st"><span>${label}</span>${btn(dec,'−')}<b id="${id}"></b>${btn(inc,'+')}</div>`;
+let panelKey='';
+function buildPanels(){if(!S)return;const st=S.tubes[S.sel],t=S.torp;
+$('#p-fire').innerHTML=`<div class="row">${S.tubes.map((v,i)=>btn('tube'+i,`KOVAN ${i+1}<small>${TUBE[v]}</small>`,i===S.sel?'on':'')).join('')}</div>
+<div class="row">${st<3?btn('prep',TACT[st],'go'):''}${btn('fire','ATEŞ','fire'+(st===3?' ready':''))}</div>
+<div id="solbox" class="data"></div>
+${step('Koşu derinliği','v-pd','pd-','pd+')}${step('Arayıcı açma mesafesi','v-en','en-','en+')}
+<div class="row">${btn('pspd','Sürat: '+preset.spd+' kn')}${btn('pmode','Arayıcı: '+preset.mode)}${btn('ppat','Arama: '+preset.pattern)}</div>`;
+$('#p-wire').innerHTML=!(t&&t.alive)?'<p class="hint">Suda torpido yok. ATIŞ sekmesinden ateşle.</p>':`<div id="trpbox" class="data"></div>
+${t.wire?`<div class="row">${btn('h-10','◀ 10°')}${btn('h-2','◀ 2°')}${btn('h+2','2° ▶')}${btn('h+10','10° ▶')}</div>
+<div class="row">${btn('td-','▲ SIĞ')}${btn('td+','▼ DERİN')}${btn('tspd','SÜRAT '+(t.ordSpd===50?'→30':'→50'))}</div>
+<div class="row">${btn('seek',t.enabled?'ARAYICIYI KAPAT':'ARAYICIYI AÇ','go')}${btn('tmode',t.mode.toLocaleUpperCase('tr')+' MOD')}${btn('reject','KİLİDİ REDDET')}</div>
+<div class="row">${btn('tlisten',listenSrc==='torp'?'◉ TORPİDO DİNLENİYOR':'TORPİDODAN DİNLE',listenSrc==='torp'?'on':'')}${btn('cut','TELİ KES')}${btn('abort','İMHA ET','fire')}</div>`:'<p class="hint">Tel bağlantısı yok. Komut gönderilemez, sadece izleyebilirsin.</p>'}`;
+$('#p-own').innerHTML=`${step('Rota','v-oh','oh-','oh+')}${step('Sürat','v-os','os-','os+')}${step('Derinlik','v-od','od-','od+')}
+<div class="row">${btn('pdepth','PERİSKOP DERİNLİĞİ (18 m)')}${btn('stad','PERİSKOPTAN MESAFE ÖLÇ')}</div><p class="hint">Rotayı en az 40° değiştirip yeni ayak çizersen TMA çözümü hızla iyileşir.</p>`;refresh()}
+function txt(id,v){const e=document.getElementById(id);if(e&&e.innerHTML!==v)e.innerHTML=v}
+function refresh(){const o=S.own,e=est(),t=S.torp,ic=intercept(o,e,preset.spd);
+const key=t&&t.alive?''+t.enabled+t.wire+t.mode+t.ordSpd:'-';if(key!==panelKey){panelKey=key;buildPanels();return}
+txt('hud',`<b>ROTA</b> ${fmt(o.hdg)}<b>SÜRAT</b> ${o.spd.toFixed(0)} kn<b>DER.</b> ${o.depth.toFixed(0)} m<b>SAAT</b> ${Math.floor(S.t/60)}:${String(Math.floor(S.t%60)).padStart(2,'0')}`);
+const cls=S.sol.q<.35?'Sınıflandırılıyor…':S.tg.kind==='sub'?'Dizel-elektrik denizaltı (7 pal)':'Fırkateyn (çift şaft, 5 pal)';
+txt('solbox',`<i>S1</i> ${cls}<br><i>Kerteriz</i> ${fmt(brg(o,S.tg))} <i>Menzil</i> ${(e.r/1000).toFixed(2)} km <i>Güven</i> %${Math.round(S.sol.q*100)}<br><i>Hedef rota/sürat</i> ${fmt(e.hdg)} / ${e.spd.toFixed(0)} kn<br><i>Önleme rotası</i> ${ic?fmt(ic.hdg):'yok'} <i>Tahmini koşu</i> ${ic?Math.round(ic.t)+' sn':'-'}<br><i>S2</i> ${fmt(brg(o,S.mer))} · ağır devirli tek pervane (ticari)`);
+if(t&&t.alive){const sc=t.enabled?seekerContacts()[0]:null;txt('trpbox',`<i>Tel</i> ${t.wire?(S.wireWarn?'<em>'+S.wireWarn+'</em>':'SAĞLAM'):'<em>KOPUK</em>'} <i>Faz</i> ${t.phase.toLocaleUpperCase('tr')}<br>`+(t.wire?`<i>Rota</i> ${fmt(t.hdg)}→${fmt(t.ordHdg)} <i>Der.</i> ${t.depth.toFixed(0)}→${t.ordDepth} m<br><i>Sürat</i> ${t.spd.toFixed(0)} kn <i>Koşu</i> ${Math.round(t.run)} m <i>Enerji</i> %${Math.max(0,Math.round((1-t.used)*100))}<br><i>Arayıcı</i> ${!t.enabled?'kapalı':sc?sc.c.id+' · '+fmt(brg(t,sc.c))+' · '+Math.round(sc.d)+' m':'temas yok'}`:''))}
+txt('v-pd',preset.depth+' m');txt('v-en',preset.enable+' m');txt('v-oh',fmt(o.ordHdg));txt('v-os',o.ordSpd+' kn');txt('v-od',o.ordDepth+' m');
+let h;const st=S.tubes[S.sel];if(S.over)h='';else if(t&&t.alive)h=t.wire?(t.enabled?'Arayıcı açık. Yanlış hedefe kilitlenirse KİLİDİ REDDET.':'Haritadaki S1 işaretine doğru yönlendir; yaklaşınca arayıcı açılır.'):'Torpido otonom. İzle.';
+else if(st===4)h='ATIŞ sekmesinden dolu bir kovan seç.';else if(st<3)h='Sıradaki adım: '+TACT[st];else if(S.sol.q<.5)h='Çözüm zayıf. Bekle, rota değiştir ya da aktif ping at.';else h='Kovan hazır. ATEŞ!';
+txt('next',h)}
+const A={prep:()=>{if(S.tubes[S.sel]<3){S.tubes[S.sel]++;burst(900,200,1.2,.35);log('Kovan '+(S.sel+1)+': '+TUBE[S.tubes[S.sel]])}},fire:fire_,
+'pd-':()=>preset.depth=Math.max(4,preset.depth-(preset.depth>20?10:2)),'pd+':()=>preset.depth=Math.min(250,preset.depth+(preset.depth>=20?10:2)),
+'en-':()=>preset.enable=Math.max(500,preset.enable-250),'en+':()=>preset.enable=Math.min(8000,preset.enable+250),
+pspd:()=>preset.spd=preset.spd===50?30:50,pmode:()=>preset.mode=preset.mode==='pasif'?'aktif':'pasif',ppat:()=>preset.pattern=preset.pattern==='yılan'?'daire':'yılan',
+'oh-':()=>S.own.ordHdg=norm(S.own.ordHdg-15),'oh+':()=>S.own.ordHdg=norm(S.own.ordHdg+15),'os-':()=>S.own.ordSpd=Math.max(2,S.own.ordSpd-1),'os+':()=>S.own.ordSpd=Math.min(20,S.own.ordSpd+1),
+'od-':()=>S.own.ordDepth=Math.max(18,S.own.ordDepth-10),'od+':()=>S.own.ordDepth=Math.min(250,S.own.ordDepth+10),pdepth:()=>S.own.ordDepth=18,
+stad:()=>{if(S.own.depth>20)return log('Periskop için 18 m derinliğe çık.','warn');if(S.tg.kind==='sub')return log('Hedef dalmış; periskopta görünmez.','warn');camMode='peri';perBrg=brg(S.own,S.tg);perZoom=2;S.sol.q=Math.max(S.sol.q,.88);syncCam();log('Stadimetre: '+Math.round(hdist(S.own,S.tg)/50)*50+' m','good')},
+'h-10':()=>cmdH(-10),'h-2':()=>cmdH(-2),'h+2':()=>cmdH(2),'h+10':()=>cmdH(10),
+'td-':()=>{S.torp.ordDepth=Math.max(4,S.torp.ordDepth-10)},'td+':()=>{S.torp.ordDepth=Math.min(250,S.torp.ordDepth+10)},
+tspd:()=>{S.torp.ordSpd=S.torp.ordSpd===50?30:50},
+seek:()=>{const t=S.torp;if(t.enabled){t.enabled=false;t.manualOff=true;t.lock=null;log('Arayıcı kapatıldı. Manuel güdüm.')}else{t.enabled=true;t.manualOff=false;t.phase='arama';t.swBase=t.ordHdg;t.sw=0;log('Arayıcı açıldı.')}},
+tmode:()=>{S.torp.mode=S.torp.mode==='pasif'?'aktif':'pasif'},
+reject:()=>{const t=S.torp;if(!t.lock)return log('Kilit yok.','warn');t.reject.add(t.lock);log(t.lock.id+' reddedildi.');t.lock=null;t.phase='arama';t.swBase=t.hdg},
+tlisten:()=>{listenSrc=listenSrc==='torp'?'own':'torp'},cut:()=>breakWire('Tel operatör tarafından kesildi.'),abort:()=>{explode(S.torp.x,-S.torp.depth,S.torp.z);endTorp('Torpido tel üzerinden imha edildi.','warn')},
+ping:activePing};
+function cmdH(d){const t=S.torp;if(t.enabled){t.enabled=false;t.manualOff=true;t.lock=null;log('Manuel güdüm: arayıcı kapatıldı.')}t.ordHdg=norm(t.ordHdg+d)}
+$('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;tone(1500,.04,.08);
+if(a.startsWith('tube'))S.sel=+a[4];else if(a==='mz+')mapZoom=Math.min(6,mapZoom*1.4);else if(a==='mz-')mapZoom=Math.max(.3,mapZoom/1.4);else if(a==='lst-')listenBrg=norm(listenBrg-5);else if(a==='lst+')listenBrg=norm(listenBrg+5);else{if(S.torp&&!S.torp.alive&&/^(h|td|tspd|seek|tmode|reject|cut|abort)/.test(a))return;A[a]?.()}
+if(S.torp&&S.torp.alive&&!S.torp.wire&&/^(h[+-]|td|tspd|seek|tmode|reject|abort)/.test(a)){}buildPanels()});
+$('#wf').addEventListener('pointerdown',e=>{const r=e.target.getBoundingClientRect();listenBrg=norm((e.clientX-r.left)/r.width*360);listenSrc='own';buildPanels()});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{const m=b.dataset.cam;if(m==='torp'&&!(S.torp&&S.torp.alive))return log('Suda torpido yok.','warn');if(m==='peri'){if(S.own.depth>20)return log('Periskop için GEMİ sekmesinden 18 m derinliğe çık.','warn');if(camMode==='peri')perZoom=perZoom>1?1:2;else{perBrg=listenBrg;perZoom=1}}camMode=m;orbit.zoom=1;syncCam()});
+document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{timeScale=+b.dataset.time;markTime()});
+function markTime(){document.querySelectorAll('[data-time]').forEach(b=>b.classList.toggle('on',+b.dataset.time===timeScale))}
+$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent=muted?'🔇':'🔊'};
+let scen='ship';
+function begin(type){scen=type;initAudio();reset(type);started=true;timeScale=1;markTime();$('#intro').hidden=true;setTab('map')}
+$('#go-ship').onclick=()=>begin('ship');$('#go-sub').onclick=()=>begin('sub');
+$('#again').onclick=()=>{$('#end').hidden=true;$('#intro').hidden=false};$('#watch').onclick=()=>$('#end').hidden=true;
+
+function resize(){const v=$('#view'),w=v.clientWidth,h=v.clientHeight;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.setSize(w/2,h/2);camera.aspect=w/h;camera.updateProjectionMatrix();const sc=h*renderer.getPixelRatio()/(2*Math.tan(camera.fov*D2R/2));for(const p of[bubbles,foam,fire])p.mat.uniforms.sc.value=sc}
+new ResizeObserver(resize).observe($('#view'));
+let last=performance.now(),uiAcc=0,vis=0;
+function tick(rdt,draw=true){const dt=started?rdt*timeScale:0;let left=dt;while(left>1e-6){const h=Math.min(.05,left);stepWorld(h);left-=h}
+vis+=rdt;wfAcc+=rdt;if(started&&wfAcc>.12){wfAcc=0;waterRow();if(S.t-lastMark>20||S.t<lastMark){lastMark=S.t;S.marks.push({x:S.own.x,z:S.own.z,b:brg(S.own,S.tg)+rnd(-1,1)});if(S.marks.length>14)S.marks.shift()}}
+syncScene(dt,Math.min(rdt,.1));updateCamera(Math.min(rdt,.1));environment(vis);
+uiAcc+=rdt;if(uiAcc>.15){uiAcc=0;refresh();drawMap();drawSonar();updateAudio()}
+if(draw)composer.render()}
+function loop(now){const rdt=Math.min(.1,(now-last)/1000);last=now;tick(rdt);if(!window.__stop)requestAnimationFrame(loop)}
+reset('ship');resize();setTab('map');window.__sim={tick,get S(){return S},A,begin,buildPanels,setTab,cam:m=>{camMode=m;syncCam()},orbit,ts:v=>timeScale=v};requestAnimationFrame(loop);
+</script>
+</body></html>
