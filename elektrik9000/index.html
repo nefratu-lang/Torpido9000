@@ -54,6 +54,7 @@ table{width:100%;border-collapse:collapse;margin-top:6px}td{padding:4px 2px;bord
 #intro{position:fixed;inset:0;z-index:50;background:rgba(3,9,14,.8);display:flex;align-items:center;justify-content:center;padding:16px}
 #intro>div{max-width:460px;max-height:100%;overflow:auto;background:#0c1f2d;border:1px solid #2b7699;border-radius:16px;padding:20px}
 #intro h1{font-size:21px;margin-bottom:4px}#intro ul{margin:10px 0 6px 18px}#intro li{margin:4px 0}
+.en{color:#8fd8ff;font-style:italic;font-weight:400;font-size:13px}.say{font-size:14.5px}.bar{height:4px;background:#17384c;border-radius:4px;margin:4px 0 8px}.bar i{display:block;height:100%;background:#4fd8ff;border-radius:4px}
 #err{position:fixed;left:12px;right:12px;bottom:12px;display:none;z-index:99;background:#300;padding:16px;border-radius:10px}
 @media (max-width:799px),(orientation:portrait){
  #app{flex-direction:column}
@@ -81,6 +82,7 @@ table{width:100%;border-collapse:collapse;margin-top:6px}td{padding:4px 2px;bord
   <li>Yanlış işlem puan götürür: enerjili devrede ölçme, basınçlı hattı açma.</li>
  </ul>
  <p class="hint">Eğitim amaçlı, basitleştirilmiş bir modeldir; gerçek cihazda geminin talimatları geçerlidir.</p>
+ <div class="row"><button class="b big fix" id="goDemo">🎓 Demo: sistemi tanıt (System Tour)</button></div>
  <div class="row"><button class="b big" id="goFree">Devreyi tanı</button><button class="b big go on" id="goDrill">Arıza ile başla</button></div>
 </div></div>
 <div id="err"></div>
@@ -3228,13 +3230,13 @@ const PANELS={
    ${F.hints.slice(0,S.hintLevel).map((x,i)=>`<p class="tip">İpucu ${i+1}: ${x}</p>`).join('')}
    <div class="row">${S.hintLevel<3?btn('İpucu iste (−10)','hint'):''}${btn('Görevi bırak','reset','stop')}</div></div>`;}
   else if(S.solved){const F=FAULTS[S.solved];h+=`<div class="card good"><div class="sub">GÖREV TAMAM</div><b>${F.name}</b><p>${F.debrief}</p><p>Puan: <b>${S.score}</b> · Süre: ${f(S.faultTime,0)} sn · Hatalı işlem: ${S.mistakes}</p></div>`;}
-  h+=`<div class="row">${btn('🎲 Sürpriz arıza','mystery','go big')}</div><div class="sub">Tatbikat listesi</div><div class="list">${Object.keys(FAULTS).map(k=>btn(FAULTS[k].name,'fault:'+k,k==='combat'?'warn':'')).join('')}</div>
+  h+=`<div class="row">${btn('🎓 Demo: sistemi tanıt','demo:start','big')}</div><div class="row">${btn('🎲 Sürpriz arıza','mystery','go big')}</div><div class="sub">Tatbikat listesi</div><div class="list">${Object.keys(FAULTS).map(k=>btn(FAULTS[k].name,'fault:'+k,k==='combat'?'warn':'')).join('')}</div>
   <div class="sub">Seyir defteri</div>${S.log.slice(0,14).map(l=>`<div class="log ${l.type}">${String(Math.floor(l.t/60)).padStart(2,'0')}:${String(Math.floor(l.t%60)).padStart(2,'0')} ${l.msg}</div>`).join('')}`;
   return h;
  },
  incele(){
   const id=selected;if(!id)return `<p class="hint">İçine bakmak için sahnede bir elemana dokun ya da listeden seç.</p><div class="list">${Object.keys(comps).map(k=>btn(comps[k].title,'sel:'+k)).join('')}</div>`;
-  const I=INFO[id];let h=`<div class="row sp"><h3>${comps[id].title}</h3>${btn('✕ Kapat','unsel')}</div><p>${I.text}</p><table>${I.data().map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
+  const I=INFO[id];let h=`<div class="row sp"><h3>${comps[id].title} <small class="en">(${EN[id]||''})</small></h3>${btn('✕ Kapat','unsel')}</div><p>${I.text}</p><table>${I.data().map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
   if(S.motors[id])h+=motorCard(id)+motorTests(id);
   const acts=[];
   if(['drier','txv','k1','k2','recv','cond','evap','sol','sight'].includes(id))acts.push(btn('🔍 Kaçak dedektörü','leaktest:'+id));
@@ -3302,7 +3304,8 @@ $('dock').addEventListener('pointerdown',()=>holding=true);
 addEventListener('pointerup',()=>setTimeout(()=>holding=false,60));addEventListener('pointercancel',()=>holding=false);
 $('body').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const[a,x]=b.dataset.a.split(':');
-  if(a==='valve')valve(x);
+  if(a==='demo')demoCmd(x);
+  else if(a==='valve')valve(x);
   else if(a==='sel')select(x);
   else if(a==='unsel'){selected=null;applyXray();homeView();renderPanel(true);}
   else if(a==='battle'){S.battle=!S.battle;log(S,S.battle?'SAVAŞ YERLERİ! Isı yükü arttı, ikinci kompresörü değerlendir.':'Savaş yerleri sona erdi.','warn');renderPanel(true);}
@@ -3312,7 +3315,7 @@ $('body').addEventListener('click',e=>{
   else if(a==='reset'){Object.assign(S,newState(),{solved:null});homeView();renderPanel(true);}
   else doAct(a,x);
 });
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t===tab&&!$('dock').classList.contains('min')){$('dock').classList.add('min');resize();if(!selected)homeView();}else setTab(b.dataset.t);});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(D.on){D.on=false;hush();freshPlant();selected=null;applyXray();}if(b.dataset.t===tab&&!$('dock').classList.contains('min')){$('dock').classList.add('min');resize();if(!selected)homeView();}else setTab(b.dataset.t);});
 
 /* ---- sahnede dokunma ---- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
@@ -3328,6 +3331,7 @@ $('tHome').onclick=()=>{selected=null;applyXray();homeView();renderPanel(true);}
 $('tPause').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'▶':'❚❚';};
 $('tSpeed').onclick=e=>{speed=speed===1?3:1;e.currentTarget.textContent=speed+'×';};
 $('tSound').onclick=e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'🔊':'🔇';if(soundOn)initAudio();else if(AC)AC.suspend();};
+$('goDemo').onclick=demoStart;
 $('goFree').onclick=()=>{$('intro').remove();resize();homeView();};
 $('goDrill').onclick=()=>{$('intro').remove();const k=Object.keys(FAULTS).filter(k=>k!=='combat');start(k[Math.floor(Math.random()*k.length)],true);};
 
@@ -3358,6 +3362,7 @@ let last=performance.now(),uiT=0,acc=0;
 function frame(now){
   const dt=Math.max(0,Math.min(.1,(now-last)/1000))||0;last=now;
   if(!paused){acc+=dt*speed;while(acc>=.05){step(S,.05);acc-=.05;}}
+  demoTick(paused?0:dt);
   updateScene(S,paused?0:dt);renderScene(dt);
   uiT-=dt;if(uiT<=0){uiT=.35;updateHud();renderPanel(false);}
   if(!window.__manual)requestAnimationFrame(frame);
@@ -3368,6 +3373,88 @@ setTab('kumanda');if(innerWidth<800){$('dock').classList.add('min');}
 resize();camera.position.set(14,26,50);controls.target.set(0,1.8,0);homeView();
 requestAnimationFrame(frame);
 window.__sim={S,frame,start,select,setTab,homeView,doAct,valve};
+/* ===================== TANITIM VE GÖSTERİ (DEMO) ===================== */
+const EN={k1:'Compressor A',k2:'Standby Compressor B',cond:'Condenser',evap:'Evaporator / Chiller',recv:'Liquid Receiver',drier:'Filter Drier',sight:'Sight Glass',sol:'Solenoid Valve',txv:'Thermostatic Expansion Valve',strainer:'Seawater Strainer',sp1:'Seawater Pump No. 1',sp2:'Seawater Pump No. 2',cp1:'Chilled Water Pump No. 1',cp2:'Chilled Water Pump No. 2',radar:'Radar Cabinet',shm:'Combat Information Center',sonar:'Sonar Room',mag:'Magazine',tube:'Charging Cylinder'};
+
+/* t: Türkçe ad, e: İngilizce ad, f: odaklanılacak eleman, x: anlatım */
+const TOUR=[
+ {t:'Soğutma Santrali',e:'Chilled Water Plant',x:'Bu santral geminin radarını, savaş harekât merkezini, sonarını ve cephaneliğini soğutur. Soğutucu gaz kapalı bir devrede dört işten geçer: sıkıştırma, yoğuşma, genleşme ve buharlaşma.'},
+ {t:'Kompresör',e:'Compressor',f:'k1',x:'Devrenin kalbidir. Evaporatörden gelen alçak basınçlı gazı emer, pistonlarla sıkıştırır ve sıcak, yüksek basınçlı gaz olarak kondensere basar. Onu elektrik motoru döndürür.'},
+ {t:'Yedek Kompresör',e:'Standby Compressor',f:'k2',x:'Normalde bekler. Savaş yerlerinde ısı yükü artınca ya da birinci kompresör arızalanınca devreye alınır.'},
+ {t:'Kondenser',e:'Condenser',f:'cond',x:'Sıcak gaz, içinden deniz suyu geçen borulara değer, ısısını denize verir ve sıvıya dönüşür. Deniz suyu kesilirse basma basıncı hızla yükselir.'},
+ {t:'Deniz Suyu Süzgeci',e:'Seawater Strainer',f:'strainer',x:'Denizden alınan sudaki yosun, midye ve çöpü tutar. Tıkanırsa kondensere yeterince su gitmez.'},
+ {t:'Deniz Suyu Pompası',e:'Seawater Pump',f:'sp1',x:'Deniz suyunu süzgeçten çekip kondensere basar. Yanında bir yedeği vardır.'},
+ {t:'Resiver (Sıvı Deposu)',e:'Liquid Receiver',f:'recv',x:'Yoğuşan sıvı soğutucuyu depolar. Bakım yapılacağında bütün gaz burada toplanır.'},
+ {t:'Filtre Kurutucu',e:'Filter Drier',f:'drier',x:'Devredeki nemi ve pisliği tutar. Tıkanırsa çıkışı girişinden belirgin soğuk olur.'},
+ {t:'Gözetleme Camı',e:'Sight Glass',f:'sight',x:'Sıvı hattının penceresidir. Cam dolu ve berraksa durum iyidir. Kabarcık görürsen gaz eksik ya da hat tıkalı olabilir.'},
+ {t:'Solenoid Vana',e:'Solenoid Valve',f:'sol',x:'Elektrikle açılıp kapanan sıvı vanasıdır. Bobini enerjilenince piston yukarı kalkar ve sıvı geçer.'},
+ {t:'Genleşme Vanası',e:'Thermostatic Expansion Valve',f:'txv',x:'Sıvının basıncını aniden düşürür ve evaporatöre tam gerektiği kadar soğutucu verir. Basınç düşünce sıvı çok soğur.'},
+ {t:'Evaporatör',e:'Evaporator / Chiller',f:'evap',x:'Soğutucu burada düşük basınçta kaynar ve borulardan geçen suyun ısısını alır. Su soğur, soğutucu gaza dönüşüp kompresöre geri döner.'},
+ {t:'Soğuk Su Pompası',e:'Chilled Water Pump',f:'cp1',x:'Soğutulan suyu gemideki cihazlara dolaştırır. Akış durursa kompresör emniyet için kilitlenir.'},
+ {t:'Radar Kabini',e:'Radar Cabinet',f:'radar',x:'Soğuk suyun ulaştığı yüklerden biridir. Yanında savaş harekât merkezi (Combat Information Center), sonar odası (Sonar Room) ve cephanelik (Magazine) vardır.'},
+ {t:'Şarj Tüpü',e:'Charging Cylinder',f:'tube',x:'Kaçak onarıldıktan sonra eksilen gaz buradan tamamlanır.'},
+ {t:'Vanalar',e:'Valves',x:'V1 emiş (Suction Valve), V2 basma (Discharge Valve), V3 sıvı (Liquid Line Valve), V4 deniz suyu giriş (Sea Inlet Valve), V5 by-pass (Bypass Valve), V6 hava alma (Purge Valve), V7 gaz şarj (Charging Valve).'},
+ {t:'Emniyet Elemanları',e:'Safety Devices',x:'Yüksek basınç şalteri (High Pressure Switch), alçak basınç şalteri (Low Pressure Switch), antifriz termostatı (Freeze Thermostat), termik röle (Thermal Overload Relay) ve ana şalter (Circuit Breaker) sistemi korur.'},
+ /* --- gösteri --- */
+ {demo:1,t:'Gösteri 1: Normal çalışma',e:'Normal Operation',x:'Akışı izle. Kırmızı sıcak gaz, sarı sıvı, mavi soğuk gazdır. Basma basıncı yaklaşık 8 bar, emiş basıncı 2 bar, soğuk su 7 derece.'},
+ {demo:1,t:'Gösteri 2: Gazı toplama',e:'Pump-down',f:'recv',x:'Şimdi V3 sıvı vanasını kapatıyorum. Kompresör gazı resiverde topluyor, emiş basıncı düşüyor ve alçak basınç şalteri kompresörü durduruyor. Bakımdan önce böyle yapılır.',a:[[2,S=>toggleValve(S,'liq')]]},
+ {demo:1,t:'Gösteri 3: Deniz suyu kesilirse',e:'Loss of Seawater Cooling',f:'cond',x:'Deniz suyu pompasını durduruyorum. Kondenser ısıyı atamıyor, basma basıncı yükseliyor ve yüksek basınç şalteri kompresörü durduruyor.',a:[[2,S=>act(S,'stop','sp1')]]},
+ {demo:1,t:'Gösteri 4: Yedekle kurtarma',e:'Recovery with the Standby Pump',f:'sp2',x:'Yedek pompayı çalıştırıyorum. Basınç düşünce yüksek basınç şalterini resetliyorum ve soğutma geri geliyor.',pre:S=>{act(S,'stop','sp1');for(let i=0;i<300;i++)step(S,.05);},a:[[2,S=>act(S,'start','sp2')],[10,S=>act(S,'hps')]]},
+ {end:1,t:'Sıra sende',e:'Your Turn',x:'Tanıtım bitti. Şimdi bir arıza ile kendini dene ya da devreyi serbestçe kurcala.'}
+];
+
+const D={on:false,i:0,auto:true,voice:true,t:0,done:false,queue:[],run:0};
+function hush(){D.run++;if(window.speechSynthesis)speechSynthesis.cancel();}
+function narrate(s){
+  hush();D.done=true;
+  if(!D.voice||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  D.done=false;const run=D.run;
+  const parts=[[s.t,'tr-TR'],[s.e,'en-US'],[s.x.replace(/\(([^)]*)\)/g,''),'tr-TR']];
+  parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p[0]);u.lang=p[1];
+    const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').startsWith(p[1].slice(0,2)));if(v)u.voice=v;
+    if(i===2)u.onend=u.onerror=()=>{if(run===D.run)D.done=true;};speechSynthesis.speak(u);});
+}
+function freshPlant(){Object.assign(S,newState(),{solved:null});for(let i=0;i<600;i++)step(S,.05);S.t=0;S.log=[];}
+function demoGo(i){
+  D.i=clamp(i,0,TOUR.length-1);D.t=0;const s=TOUR[D.i];
+  freshPlant();if(s.pre)s.pre(S);D.queue=(s.a||[]).slice();
+  paused=false;$('tPause').textContent='❚❚';
+  selected=s.f||null;applyXray();if(s.f)focusComp(s.f);else homeView();
+  lastHTML='';renderPanel(true);$('body').scrollTop=0;narrate(s);
+}
+function demoStart(){
+  const intro=$('intro');if(intro)intro.remove();
+  D.on=true;D.auto=true;setTab('demo');demoGo(0);
+}
+function demoStop(){D.on=false;hush();freshPlant();selected=null;applyXray();setTab('kumanda');homeView();}
+function demoTick(dt){
+  if(!D.on)return;D.t+=dt;
+  while(D.queue.length&&D.t>=D.queue[0][0])D.queue.shift()[1](S);
+  const s=TOUR[D.i];if(!D.auto||s.end||dt===0)return;
+  const n=s.x.length,read=Math.max(7,n*.065),min=s.demo?18:4;
+  /* ses bittiyse (ya da hiç gelmiyorsa süre dolunca) sonraki adım */
+  const spoken=D.voice&&window.speechSynthesis?(D.done&&D.t>Math.max(min,3))||D.t>n*.13+8:D.t>Math.max(read,min);
+  if(spoken)demoGo(D.i+1);
+}
+function demoCmd(c){
+  if(c==='start')return demoStart();
+  if(c==='next')demoGo(D.i+1);else if(c==='prev')demoGo(D.i-1);
+  else if(c==='show')demoGo(TOUR.findIndex(s=>s.demo));
+  else if(c==='auto'){D.auto=!D.auto;renderPanel(true);}
+  else if(c==='voice'){D.voice=!D.voice;if(D.voice)narrate(TOUR[D.i]);else{hush();D.done=true;}renderPanel(true);}
+  else if(c==='exit')demoStop();
+  else if(c==='drill'){demoStop();const k=Object.keys(FAULTS).filter(k=>k!=='combat');start(k[Math.floor(Math.random()*k.length)],true);}
+}
+PANELS.demo=()=>{
+  const s=TOUR[D.i],last=D.i===TOUR.length-1;
+  const nav=s.end?`<div class="row">${btn('Arıza ile dene','demo:drill','go on big')}${btn('Serbest kullan','demo:exit','big')}</div><div class="row">${btn('◀ Geri','demo:prev')}</div>`
+   :`<div class="row">${btn('◀ Geri','demo:prev')}${btn(D.auto?'❚❚ Bekle':'▶ Otomatik','demo:auto',D.auto?'':'warn')}${btn('İleri ▶','demo:next','go on')}</div>
+     <div class="row">${btn(D.voice?'🔊 Ses açık':'🔇 Ses kapalı','demo:voice')}${s.demo?'':btn('Gösteriye geç','demo:show')}${btn('✕ Çık','demo:exit','stop')}</div>`;
+  return `<div class="sub">${s.demo?'Kısa gösteri':s.end?'Bitti':'Sistem tanıtımı'} · ${D.i+1}/${TOUR.length}</div>
+   <div class="bar"><i style="width:${(D.i+1)/TOUR.length*100}%"></i></div>
+   <h3>${s.t}</h3><div class="en" lang="en">(${s.e})</div>${nav}<p class="say">${s.x}</p>
+   ${s.demo?`<table><tr><td>Basma basıncı (HP)</td><td>${f(S.HP)} bar</td></tr><tr><td>Emiş basıncı (LP)</td><td>${f(S.LP)} bar</td></tr><tr><td>Soğuk su</td><td>${f(S.Tchw)} °C</td></tr><tr><td>Kompresör</td><td>${running(S)?'Çalışıyor':'Durdu'}</td></tr></table>`:''}`;
+};
 
 </script>
 </body></html>
