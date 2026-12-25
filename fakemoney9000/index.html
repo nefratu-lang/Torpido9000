@@ -134,6 +134,8 @@ const screen=h=>{clearInterval(G.tm);S.innerHTML=h+`<button class="d abs" id="mu
 function title(){screen(`<div class="full">${svg('0 0 1280 720',1280,720,city())}</div><div class="rain"></div>
 <div class="abs fade" style="left:0;right:0;top:150px;text-align:center;text-shadow:0 6px 30px #000"><div style="letter-spacing:10px;font-size:18px">HARBOR CITY POLICE FILE No. 20</div><h1 style="font-size:108px">OPERATION<br><span style="color:#f2b441">FAKE MONEY</span></h1>
 <button id="go" style="font-size:26px;margin-top:30px">▶ START THE CASE</button><div style="margin-top:22px;font-size:16px;opacity:.8">🎧 Turn your sound on · ${touch?'Tap':'Click'} a dotted word to see Turkish${touch&&!fsReq&&!navigator.standalone?'<br>iPhone tam ekran için: Paylaş ⬆️ → Ana Ekrana Ekle':''}</div></div>`);
+ S.insertAdjacentHTML('beforeend',`<div class="abs" style="left:0;right:0;bottom:34px;display:flex;gap:16px;justify-content:center">${['1 · Story','2 · The Shop','3 · Pier 9','4 · Interrogation'].map((t,i)=>`<button class="d" data-ch="${i+1}" style="font-size:20px">Chapter ${t}</button>`).join('')}</div>`);
+ S.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>jump(+b.dataset.ch));
  $('#go').onclick=()=>{if(touch)goFull();initAudio();cine(0)}}
 const SCENES=[
  ()=>city()+`<g transform="translate(330 420)">`+R(0,0,330,160,'#2f6b4f','rx="14"')+R(330,50,130,110,'#3f8a66','rx="14"')+R(360,65,70,45,'#bfe3ff')+C(70,170,36,'#111')+C(390,170,36,'#111')+C(445,135,9,'#fff2a8')+`</g>`+`<g transform="translate(780 375) scale(.75)">${person({skin:'#c98e66',hair:'#222',shirt:'#f08b2d',hat:'#f2c33a'})}</g>`,
@@ -281,5 +283,8 @@ function report34(n=0,got=0){if(n>=LAST.length)return theEnd(got);const [q,o]=LA
 function theEnd(got){G.playing=false;screen(`<div class="full">${svg('0 0 1280 720',1280,720,city())}</div><div class="rain"></div><div class="panel fade" style="left:240px;top:80px;width:800px;max-height:560px;overflow:auto;padding:32px;font-size:20px;line-height:1.6">
 <h1 style="font-size:52px;color:#f2b441">CASE CLOSED</h1><p style="font-size:24px">⭐ ${G.score} points · Final report ${got}/${LAST.length}</p><p><b>Study again:</b><br>${G.wrong.length?[...new Set(G.wrong)].map(w=>'• '+words(w)).join('<br>'):'No mistakes. Great work!'}</p><p><b>Words you checked:</b> ${[...looked].map(w=>w+' = '+TR[w]).join(' · ')||'none'}</p><button id="again" style="margin-top:16px">↻ Play again</button></div>`);
  $('#again').onclick=()=>{looked.clear();G.intro=0;hush();title()}}
+/* start from any chapter */
+function jump(n){if(touch)goFull();initAudio();Object.assign(G,{i:0,score:0,cash:100,wrong:[],intro:0,playing:n>1});looked.clear();
+ if(n==1)cine(0);else if(n==2)customer();else if(n==3)toChapter3();else story('AT THE POLICE STATION','CHAPTER 4<br>WHO IS THE BOSS?',['You and Chief Carter caught Mr. Black at the Pier 9 Print Shop.','But he does not work alone.','Ask him questions and find his boss.'],'Start ▶',()=>interrogation(0))}
 title();
 </script></body></html>
