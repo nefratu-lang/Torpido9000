@@ -104,8 +104,9 @@ function note(f={},st={}){const tilt=st.tilt||0,g=[46,125,80],y=[214,170,40];
  if(st.uv){s+=R(0,0,600,280,'#25106b','opacity=".72" rx="10"');if(!f.line)s+=R(362,14,20,252,'#ff2b4f','style="filter:drop-shadow(0 0 7px #ff2b4f)"')}
  return s}
 function thing(t,f){let s=R(0,0,600,280,'#efe6d2','rx="10"');const nm=(x,y,n,sz)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Georgia" font-weight="700" font-size="${sz}" fill="#222">${n}</text>`;
- if(t=='shoe'){s+=`<path d="M70 190q0 -90 70 -100l60 30q30 -30 70 -10q70 70 190 75q50 10 45 45H80z" fill="#d8453d"/>`+R(78,225,430,24,'#fff','rx="12" stroke="#999"')+`<path d="M205 122l45 35M235 110l45 37M265 108l42 33" stroke="#fff" stroke-width="7"/>`+(f?`<path d="M90 215q60 12 100 -4t90 8t120 -6t90 3" stroke="#3a1a12" stroke-width="3" stroke-dasharray="3 14" fill="none"/>`:`<path d="M90 212h400" stroke="#fff" stroke-width="3" stroke-dasharray="9 5"/>`)+R(110,148,100,34,'#fff','rx="5"')+nm(160,170,f?'STRIDDA':'STRIDA',17)}
- else{s+=R(130,40,110,40,'#c9a227','rx="6"')+R(160,75,50,30,'#999')+R(90,100,190,150,'#e9a6c4','rx="28" opacity=".85"')+R(125,140,120,70,'#fff','rx="6"')+nm(185,183,f?'LUNNE':'LUNE',27)+R(350,60,170,190,'#2d2447','rx="6"')+nm(435,150,f?'LUNNE':'LUNE',30)+`<text x="435" y="185" text-anchor="middle" font-size="13" fill="#c9a227">PARIS STYLE · 50 ml</text>`}
+ if(t=='shoe'){s+=`<path d="M70 190q0 -90 70 -100l60 30q30 -30 70 -10q70 70 190 75q50 10 45 45H80z" fill="#d8453d"/>`+R(78,225,430,24,'#fff','rx="12" stroke="#999"')+`<path d="M205 122l45 35M235 110l45 37M265 108l42 33" stroke="#fff" stroke-width="7"/>`+(f?`<path d="M90 215q60 12 100 -4t90 8t120 -6t90 3" stroke="#3a1a12" stroke-width="3" stroke-dasharray="3 14" fill="none"/>`:`<path d="M90 212h400" stroke="#fff" stroke-width="3" stroke-dasharray="9 5"/>`)+R(110,148,100,34,'#fff','rx="5"')+nm(160,170,f?'ADIBAS':'ADIDAS',17)}
+ else{s+=R(130,40,110,40,'#c9a227','rx="6"')+R(160,75,50,30,'#999')+R(90,100,190,150,'#e9a6c4','rx="28" opacity=".85"')+R(125,140,120,70,'#fff','rx="6"')+nm(185,183,f?'LUNNE':'LUNE',27)+R(350,60,170,190,'#2d2447','rx="6"')+nm(435,150,f?'LUNNE':'LUNE',30)+`<text x="435" y="185" text-anchor="middle" font-size="13" fill="#c9a227">PARIS STYLE · 50 ml</text>`;
+  if(!f)s+=`<g transform="translate(435 80) rotate(-7)">`+R(-92,-18,184,36,'#f4f1d0','rx="4" stroke="#1f7a4d" stroke-width="3"')+C(-70,0,12,'#b9c7ff','stroke="#6b4fb3" stroke-width="3"')+nm(14,0,'ORIGINAL ✓',19)+`<text x="14" y="13" text-anchor="middle" font-size="9" font-family="monospace" fill="#1f7a4d">HARBOR CITY · No 58214</text></g>`}
  return s}
 /* ---------- game data ---------- */
 const WHY={ink:"The ink doesn't change color.",micro:"The small words are only black lines.",line:"There is no special line.",brand:"The brand name is spelled wrong."};
@@ -119,9 +120,9 @@ const Q=[
  {id:'c7',name:'Mr. Black',kind:'note',f:{line:1,n:1},p:{skin:'#d7ab8b',hair:'#222',shirt:'#14151c',hat:'#14151c',glasses:1,mood:'sly'},feel:['What does he want to buy?',['the scanner','the camera','the lamp'],0]}];
 const REPORT=[
  ['Main idea: What is this story about?',['An agent looks for a counterfeiter.','A woman sells old radios.','Workers clean a shop.'],0],
- ['Detail: Where did the workers find the money?',['in a garbage can','in a bank','in a car'],0],
+ ['Detail: Where did the sanitation workers find the money?',['in a garbage can','in a bank','in a car'],0],
  ['Inference: Why did someone throw away the fake bills?',['They were probably not good enough.','He did not need money.','The bills were too old.'],0],
- ['Sequence: What happened first?',['Workers found a bag.','You got the receipt.','Mr. Black bought the scanner.'],0],
+ ['Sequence: What happened first?',['Sanitation workers found a bag.','You got the receipt.','Mr. Black bought the scanner.'],0],
  ['Vocabulary: "Illegal" means ...',['against the law','very cheap','not used'],0],
  ['Vocabulary: You get a "bargain" when you ...',['pay less than usual','pay an arm and a leg','give something away'],0]];
 const G={playing:false,i:0,score:0,cash:100,wrong:[]};
@@ -164,7 +165,7 @@ function customer(){const c=Q[G.i];if(!c)return report();const st={tilt:0,uv:fal
 <div id="tools" class="abs" style="left:300px;top:528px;width:600px;display:flex;gap:10px;justify-content:center;align-items:center">
 <button class="d" id="bl">🔍 Magnify</button>${isNote?`<button class="d" id="bu">🟣 UV lamp</button><button class="d" id="bh">💡 Hold to light</button><label style="font-weight:700">Tilt <input id="tl" type="range" min="0" max="100" value="0" style="width:120px;vertical-align:middle"></label>`:''}</div>
 <div class="abs" style="left:380px;top:600px;display:flex;gap:40px"><button class="g" id="acc" style="font-size:26px;width:200px">✔ ACCEPT</button><button class="r" id="rej" style="font-size:26px;width:200px">✖ REJECT</button></div>
-<div id="book" class="panel" style="left:925px;top:320px;width:335px;padding:16px;font-size:17px;line-height:1.5"><b style="color:#f2b441">📋 AGENT NOTEBOOK</b><br>${isNote?'A <b>real</b> bill has:<br>🔍 very small words<br>↔️ ink: green → gold<br>🟣 a red line (UV)<br>💡 “HC TWENTY” in the line':'The <b>real</b> brand names:<br>👟 <b>STRIDA</b> shoes<br>🌸 <b>LUNE</b> perfume<br>Real things have good <b>quality</b>.'}</div>
+<div id="book" class="panel" style="left:925px;top:320px;width:335px;padding:16px;font-size:17px;line-height:1.5"><b style="color:#f2b441">📋 AGENT NOTEBOOK</b><br>${isNote?'A <b>real</b> bill has:<br>🔍 very small words<br>↔️ ink: green → gold<br>🟣 a red line (UV)<br>💡 “HC TWENTY” in the line':'The <b>real</b> brand names:<br>👟 <b>ADIDAS</b> shoes<br>🌸 <b>LUNE</b> perfume<br>🏷️ real perfume has an <b>ORIGINAL</b> seal<br>Real things have good <b>quality</b>.'}</div>
 <div id="over"></div>`);
  const obj=$('#obj'),lens=$('#lens');const art=()=>isNote?note(c.f,st):thing(c.kind,!!c.fake);
  const draw=()=>{obj.innerHTML=svg('0 0 600 280',600,280,art());lens.innerHTML=`<div style="position:absolute;width:2400px;height:1120px">${svg('0 0 600 280',2400,1120,art())}</div>`;obj.style.filter=st.light?'brightness(1.18) drop-shadow(0 0 30px #ffe9a0)':''};draw();
