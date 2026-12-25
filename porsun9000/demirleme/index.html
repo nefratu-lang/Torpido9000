@@ -1466,7 +1466,12 @@ const N=300,chainMat=M(0x49545c,.38,.9),chain=new THREE.InstancedMesh(linkGeo,ch
 const markMat=M(0xffffff,.5,.2),marks=new THREE.InstancedMesh(linkGeo,markMat,30);marks.frustumCulled=false;scene.add(marks);
 const pile=new THREE.InstancedMesh(linkGeo,chainMat,120);pile.frustumCulled=false;locker.add(pile);
 const dum=new THREE.Object3D(),X=V(1,0,0);
-for(let i=0;i<120;i++){const a=i*2.4,r=.25+(i%7)*.12;dum.position.set(Math.cos(a)*r,-1.62+i*.018,Math.sin(a)*r);dum.rotation.set(i*1.7,a,i);dum.updateMatrix();pile.setMatrixAt(i,dum.matrix)}
+/* zincirlik: kat kat düzgün istif (her katta spiral, sırayla içe ve dışa) */
+{let n=0;const R0=.36,R1=1.02,PITCH=.34,SP=.47;
+for(let layer=0;n<120;layer++){const turns=(R1-R0)/PITCH,pt=u=>{const k=layer%2?1-u:u,r=R1-(R1-R0)*k,a=k*turns*6.2832;return V(Math.cos(a)*r,-1.66+layer*.2,Math.sin(a)*r)};
+ const c=new THREE.CatmullRomCurve3(Array.from({length:80},(_,i)=>pt(i/79))),m=Math.floor(c.getLength()/SP);
+ for(let i=0;i<m&&n<120;i++,n++){const u=(i+.5)/m;dum.position.copy(c.getPointAt(u));dum.quaternion.setFromUnitVectors(X,c.getTangentAt(u));if(n&1)dum.rotateX(1.5708);dum.updateMatrix();pile.setMatrixAt(n,dum.matrix)}}}
+const pileTop=()=>{const m=new THREE.Matrix4();pile.getMatrixAt(Math.max(0,pile.count-1),m);return V(0,0,0).setFromMatrixPosition(m).applyMatrix4(new THREE.Matrix4().makeTranslation(-1.6,3,0))};
 const chainPts=()=>[V(-1.6,3.2,0),V(-.85,5.2,0),V(-.72,6.6,0),V(-.55,7.7,0),V(0,8.02,0),V(.7,7.55,0),V(1.8,6.55,0),V(3,6.6,0),V(4.9,6.5,0),V(6.2,6.2,0),V(7.6,5.4,0),V(8.9,3.5,0),V(9.5,2.7,0)];
 let flow=0,anchorX=10.2,dragX=0;
 function updateChain(S,dt){
@@ -1476,7 +1481,7 @@ function updateChain(S,dt){
  const onBed=S.L>=BOTTOM-.3;
  const x=frac<.03?9.95:onBed?anchorX:10.2, y=frac<.03?1.55:Math.max(-11.6,1.55-13.15*frac);
  anchor.position.set(x,y,0);anchor.rotation.z=onBed?-1.35:0;
- const pts=chainPts(),top=V(9.5,2.7,0),end=onBed?V(x-1.45,-12.1,0):V(x,y+1.6,0);
+ const pts=chainPts();pts.unshift(pileTop());const top=V(9.5,2.7,0),end=onBed?V(x-1.45,-12.1,0):V(x,y+1.6,0);
  if(frac>.03){if(onBed){const td=Math.max(10,end.x-Math.min(12,lay*.11)*(1-taut*.75));pts.push(V(9.8+(td-9.8)*.18,-3,0),V(td-(td-9.8)*.3,-10+taut*3,0),V(td,-12.15,0));if(end.x-td>1)pts.push(V((td+end.x)/2,-12.15,.5))}else pts.push(V(9.9,(top.y+end.y)/2,0));pts.push(end)}
  else pts.push(V(9.9,2.9,0));
  const c=new THREE.CatmullRomCurve3(pts,false,'centripetal');c.arcLengthDivisions=300;const len=c.getLength(),sp=.5;
