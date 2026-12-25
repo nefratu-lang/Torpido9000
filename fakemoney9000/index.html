@@ -233,12 +233,13 @@ function printArt(){let s=R(0,0,1280,720,'#2a2320');for(let y=0;y<520;y+=40)for(
  s+=R(90,170,190,110,'#8a5a3a','rx="22"')+C(140,225,34,'#3a2416')+R(195,200,65,18,'#e8d9b0')+C(208,250,9,'#f2b441')+C(245,250,9,'#f2b441')+`<path d="M230 170l45 -60" stroke="#aaa" stroke-width="4"/>`+R(70,280,240,12,'#8a5a3a');
  return s}
 function chapter3(){hush();G.playing=true;const found=new Set();
- screen(`<div class="full" id="room">${svg('0 0 1280 720',1280,720,printArt())}</div><div class="full" id="dark" style="pointer-events:none"></div>
+ screen(`<div class="full" id="room">${svg('0 0 1280 720',1280,720,printArt())}</div>
 ${CLUES.map(c=>`<button class="d abs blink" data-c="${c.id}" style="left:${c.x-24}px;top:${c.y-28}px;border-radius:50%;padding:8px 0;width:48px">?</button>`).join('')}
+<div class="full" id="dark" style="pointer-events:none"></div>
 ${hud('Chapter 3 · Pier 9 · Clues <span id="n">0</span>/6')}${speak('p0','bottom:10px;font-size:22px')}<div id="over"></div>`);
- const dark=$('#dark'),light=(x,y)=>dark.style.background=`radial-gradient(circle at ${x}px ${y}px,transparent 0,#0000 ${touch?190:140}px,#02030af5 ${touch?330:270}px)`;light(640,360);
+ const dark=$('#dark'),lamp={x:640,y:360},light=(x,y)=>{lamp.x=x;lamp.y=y;dark.style.background=`radial-gradient(circle at ${x}px ${y}px,transparent 0,#0000 ${touch?150:120}px,#02030a ${touch?250:210}px)`};light(640,360);
  const move=e=>{const r=S.getBoundingClientRect();light((S.rot?e.clientY-r.top:e.clientX-r.left)/S.k,(S.rot?r.right-e.clientX:e.clientY-r.top)/S.k)};
- $('#room').onpointermove=move;$('#room').onpointerdown=move;$('#room').style.touchAction='none';S.querySelectorAll('[data-c]').forEach(b=>{b.onpointerenter=move;b.onclick=e=>{move(e);const c=CLUES.find(k=>k.id==b.dataset.c);const cap=$('.cap');cap&&(cap.style.display='none');say('k_'+c.id);
+ $('#room').onpointermove=move;$('#room').onpointerdown=move;$('#room').style.touchAction='none';S.querySelectorAll('[data-c]').forEach(b=>{const c=CLUES.find(k=>k.id==b.dataset.c);let lit=false;b.style.touchAction='none';const see=()=>Math.hypot(lamp.x-c.x,lamp.y-c.y)<(touch?190:160);b.onpointerdown=e=>{lit=see();move(e)};b.onpointerenter=b.onpointermove=e=>{if(e.pointerType!='touch')move(e)};b.onclick=e=>{if(e.detail&&!(touch?lit:see()))return;const cap=$('.cap');cap&&(cap.style.display='none');say('k_'+c.id);
   const extra=c.id=='note'?'<p style="background:#f4ecd8;color:#222;padding:10px 16px;border-radius:8px;font:19px monospace">TONIGHT<br>Print the money first.<br>Then B. takes the bag.</p>':'';
   modal(`<h1 style="font-size:28px;color:#f2b441">${words(c.w)}</h1><p>${words(A['k_'+c.id].t)}</p>${extra}<p><b>${words(c.q)}</b></p>${opts(c.o)}`);
   ask($('#over'),c.q,()=>{found.add(c.id);$('#over').innerHTML='';b.remove();$('#n').textContent=found.size;if(found.size==6)timeline()})}})
