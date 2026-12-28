@@ -81,7 +81,7 @@ function city(){let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1
  return s+R(0,600,1280,120,'#090a14')}
 function person(o){const m={happy:'M80 142q20 22 40 0',flat:'M84 148h32',nervous:'M82 150q9 -8 18 0t18 0',sly:'M82 146q22 14 36 -8',o:'M92 142q8 -8 16 0q4 12 -8 14q-12 -2 -8 -14'}[o.mood||'flat'];
  return `<path d="M10 330q5 -120 90 -125q85 5 90 125z" fill="${o.shirt}"/>`+R(84,170,32,46,o.skin)+
- (o.long?`<path d="M38 100q-20 110 12 140h100q32 -30 12 -140z" fill="${o.hair}"/>`:'')+`<ellipse cx="100" cy="108" rx="56" ry="70" fill="${o.skin}"/>`+
+ (o.long?`<path d="M42 102L38 222q14 5 30 0L66 110zM158 102L162 222q-14 5 -30 0L134 110z" fill="${o.hair}"/>`:'')+`<ellipse cx="100" cy="108" rx="56" ry="70" fill="${o.skin}"/>`+
  `<path d="M42 108q-8 -84 58 -82q68 -2 58 82q-12 -46 -34 -52q-30 22 -82 52z" fill="${o.hair}"/>`+C(78,108,6,'#1b1b25')+C(122,108,6,'#1b1b25')+
  `<path d="M66 ${o.mood=='sly'?94:90}l24 ${o.mood=='nervous'?-7:o.mood=='sly'?6:0}M134 90l-24 ${o.mood=='nervous'?-7:o.mood=='sly'?4:0}" stroke="${o.hair}" stroke-width="6" stroke-linecap="round"/><path d="${m}" stroke="#7a2e2e" stroke-width="5" fill="none" stroke-linecap="round"/>`+
  (o.glasses?`<g fill="none" stroke="#222" stroke-width="4">${C(76,108,18,'none')}${C(124,108,18,'none')}<path d="M94 108h12"/></g>`:'')+
