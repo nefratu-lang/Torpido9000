@@ -285,7 +285,7 @@ async function start(i) {
   await tw(3.4, t => { cam.intro = 1 - t; }); document.body.className = 'game';
   if (i === 0) {
     G.skip = false; $('#skip').classList.add('on'); const seq = [[WHO.captain, 'intro1'], [WHO.captain, 'intro2'], [WHO.tiny, 'intro'], [WHO.flash, 'intro'], [WHO.sleepy, 'intro']];
-    for (const [P, l] of seq) { if (G.skip) break; cam.f = P; cam.tz = 1; if (P !== WHO.captain) { P.yaw = 0; P.pose = 'salute'; } if (P === WHO.sleepy) { S.snore(); await wait(0.8); } const n = VOICE[VO[ID(P)] + '_' + l].d + 0.35; say(P, l); for (let t = 0; t < n && !G.skip; t += 0.1) await wait(0.1); P.pose = P === WHO.captain ? 'read' : 'idle'; } cam.tz = 0; cam.f = null; $('#skip').classList.remove('on');
+    for (const [P, l] of seq) { if (G.skip) break; cam.f = P; cam.tz = 1; if (P !== WHO.captain && !P.sleep) { P.yaw = 0; P.pose = 'salute'; } if (P === WHO.sleepy) { S.snore(); await wait(0.8); } const n = VOICE[VO[ID(P)] + '_' + l].d + 0.35; say(P, l); for (let t = 0; t < n && !G.skip; t += 0.1) await wait(0.1); P.pose = P === WHO.captain ? 'read' : 'idle'; } cam.tz = 0; cam.f = null; $('#skip').classList.remove('on');
   }
   await mission(i);
 }
@@ -346,6 +346,16 @@ function zed(p) { const e = document.createElement('div'); e.className = 'zed'; 
 const ptr = { x: 0, y: 0 }; addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = 1 - e.clientY / innerHeight * 2; } });
 let dg = null; $('#gl').addEventListener('pointerdown', e => { dg = [e.clientX, cam.drag || 0]; }); addEventListener('pointermove', e => { if (dg) cam.drag = clamp(dg[1] - (e.clientX - dg[0]) * 0.016, -6, 6); }); addEventListener('pointerup', () => { dg = null; });
 function draw() { composer ? composer.render() : renderer.render(scene, camera); }
-let last = 0, slow = 0, seen = 0;
-function frame(ms) { requestAnimationFrame(frame); if (window.__hold) return; const raw = (ms - last) / 1000; last = ms; const dt = Math.min(0.05, raw || 0.016); step(dt); draw(); seen++; if (seen > 40 && !document.hidden && raw < 1) { slow = lerp(slow, raw, 0.03); if (slow > 0.034 && seen > 120) { seen = 0; slow = 0.016; if (composer?.ao?.enabled) { composer.ao.enabled = false; } else if (composer) { Q.low = true; pipeline(); } else if (renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); renderer.setSize(view.w, view.h, false); } } } }
+let last = 0, sum = 0, seen = 0, fr = 0;
+// Watch the real frame time. Too slow: first drop soft shading, then the effects, then resolution step by step.
+function tune(raw) {
+  if (document.hidden || raw > 0.4) { sum = seen = 0; return; } sum += raw; if (++seen < 45) return; const avg = sum / seen; sum = seen = 0; if (avg < 0.0215 || T.now < 1.5) return;
+  if (composer) { if (composer.ao.enabled) composer.ao.enabled = false; else { Q.low = true; Q.pr = 1.5; pipeline(); } return; }
+  if (Q.pr > 0.8) { Q.pr = Math.max(0.8, Math.min(Q.pr, devicePixelRatio) - 0.2); pipeline(); } else if (!Q.calm) { Q.calm = true; }
+}
+function frame(ms) {
+  requestAnimationFrame(frame); if (window.__hold) return; const raw = (ms - last) / 1000; last = ms; step(Math.min(0.05, raw || 0.016)); fr++;
+  renderer.shadowMap.autoUpdate = !Q.low; if (Q.low && fr % (Q.calm ? 4 : 2) === 0) renderer.shadowMap.needsUpdate = true;
+  draw(); tune(raw);
+}
 addEventListener('resize', () => { pipeline(); draw(); }); pipeline(); deal(); title(); ui(); cam.zoom = 0; requestAnimationFrame(frame); $('#load').remove();
