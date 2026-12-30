@@ -15,6 +15,7 @@ button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 .bub::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
 .zed{position:absolute;left:0;top:0;font:32px var(--big);color:#fff;text-shadow:0 2px 0 var(--navy)}
 #load{position:fixed;inset:0;display:grid;place-items:center;font:28px var(--big);background:#7cc3d4;z-index:9}
+.nogl{max-width:21em;padding:24px;text-align:center}.nogl small{display:block;margin-top:12px;font:700 18px/1.45 Nunito,sans-serif}
 /* title */
 #title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:4vh 5vw;transition:opacity .5s,transform .6s;z-index:4;pointer-events:none}
 #title>*{pointer-events:auto}#title.off{opacity:0;transform:translateX(-60px);pointer-events:none;visibility:hidden;transition:opacity .5s,transform .6s,visibility 0s .6s}
@@ -75,6 +76,10 @@ h1{margin:0;font:400 clamp(58px,10.5vw,136px)/.86 var(--big);color:var(--cream);
 <div id="dock"><div id="line"></div><div id="cards"></div></div></div>
 <div id="toast"></div><div id="tip"></div><div id="panel" role="dialog"></div>
 <script type="application/json" id="voice">/*VOICE*/</script>
+<script>
+// tell the player what to do when the browser has no 3D support, or the game cannot start
+addEventListener('error', () => { const l = document.getElementById('load'); if (l) l.innerHTML = '<div class="nogl">This browser can\'t show 3D.<small>Bu tarayıcı 3D gösteremiyor. Chrome, Edge ya da Safari\'nin güncel sürümüyle veya telefonundan aç. Chrome kullanıyorsan Ayarlar > Sistem bölümünden donanım hızlandırmayı aç.</small></div>'; });
+</script>
 <script>/*LIB*/</script>
 <script>
 /*WORLD*/
