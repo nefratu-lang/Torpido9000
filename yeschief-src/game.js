@@ -282,10 +282,10 @@ function reset(i) {
 }
 async function start(i) {
   audio(); document.body.className = 'intro'; reset(i); G.busy = true; $('#title').classList.add('off'); S.gull();
-  await tw(3.4, t => { cam.intro = 1 - t; }); document.body.className = 'game';
+  await tw(3.4, t => { cam.intro = 1 - t; }); document.body.className = i === 0 ? 'game talk' : 'game'; pipeline();
   if (i === 0) {
     G.skip = false; $('#skip').classList.add('on'); const seq = [[WHO.captain, 'intro1'], [WHO.captain, 'intro2'], [WHO.tiny, 'intro'], [WHO.flash, 'intro'], [WHO.sleepy, 'intro']];
-    for (const [P, l] of seq) { if (G.skip) break; cam.f = P; cam.tz = 1; if (P !== WHO.captain && !P.sleep) { P.yaw = 0; P.pose = 'salute'; } if (P === WHO.sleepy) { S.snore(); await wait(0.8); } const n = VOICE[VO[ID(P)] + '_' + l].d + 0.35; say(P, l); for (let t = 0; t < n && !G.skip; t += 0.1) await wait(0.1); P.pose = P === WHO.captain ? 'read' : 'idle'; } cam.tz = 0; cam.f = null; $('#skip').classList.remove('on');
+    for (const [P, l] of seq) { if (G.skip) break; cam.f = P; cam.tz = 1; if (P !== WHO.captain && !P.sleep) { P.yaw = 0; P.pose = 'salute'; } if (P === WHO.sleepy) { S.snore(); await wait(0.8); } const n = VOICE[VO[ID(P)] + '_' + l].d + 0.35; say(P, l); for (let t = 0; t < n && !G.skip; t += 0.1) await wait(0.1); P.pose = P === WHO.captain ? 'read' : 'idle'; } cam.tz = 0; cam.f = null; $('#skip').classList.remove('on'); document.body.className = 'game'; pipeline();
   }
   await mission(i);
 }
@@ -336,11 +336,11 @@ function step(dt) {
   zz -= dt; if (WHO.sleepy.sleep && zz < 0 && document.body.className !== 'title') { zz = 1.6; const p = ship.worldToLocal(WHO.sleepy.head.getWorldPosition(V3())); zed(p); }
   // camera
   shake = Math.max(0, shake - dt * 0.8); cam.zoom = lerp(cam.zoom, cam.tz, 1 - Math.exp(-dt * 3));
-  const W = view.w, H = view.h, uh = H, tan = Math.tan(camera.fov * Math.PI / 360);
+  const W = view.w, H = view.h, short = innerHeight <= 520 && W >= 560, note = $('#note'), on = note.classList.contains('on') && document.body.className === 'game', strip = short || W <= 700, want = !strip ? 0 : on ? note.offsetTop + note.offsetHeight : !short && cam.intro < 0.5 ? 56 : 0; cam.pad = lerp(cam.pad || 0, want, 1 - Math.exp(-dt * 5)); const uh = H - cam.pad, tan = Math.tan(camera.fov * Math.PI / 360);
   const fitH = 4.7, wideD = 12.9 / (2 * tan * camera.aspect), hD = h => h * H / uh / (2 * tan); let D = Math.max(hD(fitH), Math.min(wideD, hD(uh / W > 1.1 ? 6.6 : 7.4))); const vw = 2 * D * tan * camera.aspect, room = Math.max(0, (12.9 - vw) / 2); const tx = cam.f ? cam.f.g.position.x : cam.fx + (cam.drag || 0); const lim = Math.max(room, cam.zoom * 4.6); cam.x = lerp(cam.x, clamp(tx * (room > 0.2 ? 1 : 0.12 + cam.zoom * 0.85), -lim, lim), 1 - Math.exp(-dt * 3.2)); D *= 1 - cam.zoom * 0.42;
-  const e = cam.intro, a = e * 0.62 + Math.sin(t * 0.1) * 0.03 * e, px = ptr.x * 0.5 * (1 - e), nz = shake * 0.12; const near = V3(cam.x + px, 2.9 + ptr.y * 0.25, D + 2.0), nt = V3(cam.x, 2.0 - cam.zoom * 0.45, 0), far = W > H ? V3(-13, 5.6, 37) : V3(-10, 7, 62), ft = W > H ? V3(-6.2, 4.6, 0) : V3(1.2, 12.5, 0); if (uh / W > 1.1) { near.y += 1.1; nt.y += 1.15; } near.lerp(far, EZ.io(e)); nt.lerp(ft, EZ.io(e)); camera.position.set(near.x + rnd(-nz, nz), near.y + rnd(-nz, nz), near.z); camera.lookAt(nt);
+  const e = cam.intro, a = e * 0.62 + Math.sin(t * 0.1) * 0.03 * e, px = ptr.x * 0.5 * (1 - e), nz = shake * 0.12; const near = V3(cam.x + px, 2.9 + ptr.y * 0.25, D + 2.0), nt = V3(cam.x, 2.0 - cam.zoom * 0.45, 0), far = W > H ? V3(-13, 5.6, 37) : V3(-10, 7, 62), ft = W > H ? V3(-6.2, 4.6, 0) : V3(1.2, 12.5, 0); near.lerp(far, EZ.io(e)); nt.lerp(ft, EZ.io(e)); camera.position.set(near.x + rnd(-nz, nz), near.y + rnd(-nz, nz), near.z); camera.lookAt(nt); if (cam.pad > 0.5) camera.setViewOffset(W, H, 0, -cam.pad / 2, W, H); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   // speech bubbles
-  for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; if (T.now > b.end) { b.e.remove(); bubbles.splice(i, 1); continue; } const v = b.P.head.localToWorld(V3(0, b.P.sleep ? 0.3 : 0.95, 0)).project(camera), bw = b.e.offsetWidth / 2 + 8; b.e.style.transform = `translate(${clamp((v.x + 1) / 2 * W, bw, W - bw)}px,${Math.max(b.e.offsetHeight + (W < 700 ? 118 : 12), (1 - v.y) / 2 * H)}px) translate(-50%,-100%)`; }
+  for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; if (T.now > b.end) { b.e.remove(); bubbles.splice(i, 1); continue; } const v = b.P.head.localToWorld(V3(0, b.P.sleep ? 0.3 : 0.95, 0)).project(camera), bw = b.e.offsetWidth / 2 + 8; b.e.style.transform = `translate(${clamp((v.x + 1) / 2 * W, bw, W - bw)}px,${Math.max(b.e.offsetHeight + (strip && on ? cam.pad + 6 : short ? 12 : 58), (1 - v.y) / 2 * H)}px) translate(-50%,-100%)`; }
 }
 function zed(p) { const e = document.createElement('div'); e.className = 'zed'; e.textContent = 'z'; $('#bubs').append(e); tw(2.2, t => { const v = ship.localToWorld(V3(p.x + t * 0.5 + Math.sin(t * 7) * 0.1, p.y + 0.4 + t * 1.2, p.z)).project(camera); e.style.transform = `translate(${(v.x + 1) / 2 * view.w}px,${(1 - v.y) / 2 * view.h}px) scale(${0.6 + t})`; e.style.opacity = 1 - t; }, 'l').then(() => e.remove()); }
 const ptr = { x: 0, y: 0 }; addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = 1 - e.clientY / innerHeight * 2; } });
