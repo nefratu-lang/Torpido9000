@@ -32,6 +32,7 @@ h1{margin:0;font:400 clamp(58px,10.5vw,136px)/.86 var(--big);color:var(--cream);
 #hud{display:none}.game #hud{display:block}
 #note{position:fixed;left:14px;top:14px;width:min(400px,46vw);background:var(--cream);border-radius:6px 18px 18px 18px;padding:12px 16px 12px;box-shadow:0 6px 0 rgba(23,54,92,.3);transform:translateY(calc(-100% - 90px));visibility:hidden;transition:transform .45s cubic-bezier(.2,1.3,.4,1),background .3s,visibility 0s .45s}
 #note.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,1.3,.4,1),background .3s}#note.done{background:#cdeccb}
+@media(min-width:701px) and (min-height:521px){body.aside #note{left:auto;right:14px;top:66px}body.aside #toast{top:230px}}
 #note header{display:flex;gap:8px;align-items:center;font:400 17px var(--big);color:var(--red)}#num{margin-right:auto;color:var(--navy);white-space:nowrap}#note header .sm{font-family:Nunito,sans-serif}
 #txt{margin:6px 0 2px;font-size:18px;line-height:1.35}#txt u{text-decoration:underline dotted 2px var(--blue);text-underline-offset:3px;cursor:help}
 .sm{background:var(--navy);color:#fff;border-radius:10px;padding:8px 14px;font-size:15px;font-weight:800;min-height:40px}.sm.pulse{animation:p 1s infinite alternate;background:var(--red)}@keyframes p{to{transform:scale(1.08)}}
@@ -54,6 +55,11 @@ body.talk #dock,body.talk #albb,body.talk #top span{display:none}
 @media(hover:hover){.card:hover{transform:translateY(-3px)}}.card.sel{background:#ffe7a3}
 #tip{position:fixed;z-index:8;transform:translate(-50%,-100%) scale(.8);opacity:0;background:#fff;border:3px solid var(--blue);border-radius:12px;padding:6px 14px;font-size:17px;font-weight:800;pointer-events:none;transition:.15s;width:max-content;max-width:180px;text-align:center}#tip.on{opacity:1;transform:translate(-50%,-100%)}
 #toast{position:fixed;right:14px;top:66px;background:var(--yel);border-radius:14px;padding:10px 18px;box-shadow:0 5px 0 #b07c10;transform:translateX(calc(100% + 40px));transition:transform .4s cubic-bezier(.2,1.3,.4,1);z-index:5;max-width:80vw}#toast.on{transform:none}#toast b{font:400 18px var(--big);display:block;color:var(--red)}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:6}
+#win{position:fixed;inset:0;display:grid;place-items:end center;padding-bottom:5vh;pointer-events:none;z-index:5;visibility:hidden}#win.on{visibility:visible}
+#win div{font:400 clamp(44px,9.5vw,128px)/.95 var(--big);color:#fff;background:var(--red);border:6px solid #fff;border-radius:26px;padding:.18em .45em .24em;text-align:center;transform:rotate(-4deg) scale(0);box-shadow:0 14px 0 rgba(23,54,92,.45)}#win.on div{animation:stamp .5s cubic-bezier(.2,1.7,.4,1) forwards}
+#win small{display:block;font:800 .26em/1.3 Nunito,sans-serif;color:#ffe7a3}
+@keyframes stamp{from{transform:rotate(12deg) scale(2.4);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
 #skip{position:fixed;right:18px;bottom:calc(var(--dk,190px) + 14px);display:none;z-index:6}#skip.on{display:block}
 #panel{position:fixed;inset:0;display:none;place-items:center;background:rgba(14,40,66,.62);z-index:7;padding:16px;overflow:auto}#panel.on{display:grid}
 .sheet{background:var(--cream);border-radius:22px;padding:26px 30px;width:min(680px,100%);text-align:center;box-shadow:0 9px 0 rgba(0,0,0,.3)}
@@ -61,12 +67,13 @@ body.talk #dock,body.talk #albb,body.talk #top span{display:none}
 .alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:8px;margin-bottom:18px}.alb div{background:#e6dcc0;border-radius:10px;padding:9px 8px;font-size:15px;line-height:1.15;color:#7a6f52;min-height:58px;display:grid;place-content:center}.alb i{font:400 13px var(--big)}.alb .got{background:var(--blue);color:#fff}
 .stars svg{width:78px;fill:#ddd0ab}.stars .y{fill:var(--yel);stroke:#b07c10;stroke-width:.7}
 .study{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px}.study span{background:#fff;border-radius:9px;padding:5px 11px;font-weight:600}.study b{color:var(--red)}
+@media(min-height:700px) and (min-width:701px){#cards{height:151px}}
 @media(max-width:1060px){#cards{height:152px}}
 @media(max-width:700px){#note{width:calc(100vw - 20px);left:10px;top:58px;padding:9px 13px}#top{right:10px;left:10px;top:9px;justify-content:flex-end}#txt{font-size:17px}#line{flex-wrap:wrap}.slot{font-size:18px;padding:4px 10px;min-height:44px}#give{flex:1 0 100%;min-height:46px}.card{font-size:17px;padding:7px 11px;min-height:44px}#cards{gap:6px;height:clamp(100px,23vh,196px)}#skip{top:9px;left:10px;bottom:auto;right:auto;font-size:18px;padding:10px 18px;min-height:42px}#cred{left:10px;text-align:right}#title{justify-content:flex-start;padding-top:5vh}h1{font-size:25vw}#toast{top:auto;bottom:calc(var(--dk) + 60px)}.bub{font-size:16px}}
 @media(max-height:520px) and (min-width:560px){#cards{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;height:52px}.card{flex:none;min-height:42px;padding:5px 14px}.card.who{padding:5px 26px}#dock{padding-top:7px;padding-bottom:7px}#line{margin-bottom:6px}.slot,#give{min-height:42px;font-size:18px}#note{left:8px;right:8px;top:6px;width:auto;padding:5px 8px 5px 12px;border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}#note header{display:contents;font-size:0}#num{font-size:16px;margin:0;order:0}#txt{order:1;flex:1 1 300px;font-size:15.5px;line-height:1.25;margin:0}#rep{order:2}#hint{order:3}#ht{order:4;flex:0 0 100%;margin:0;font-size:16px}#top{top:auto;bottom:calc(var(--dk,111px) + 6px);right:8px;flex-direction:column;align-items:flex-end;gap:4px}#top .sm{min-height:34px;padding:4px 10px;font-size:14px;display:flex;align-items:center;gap:5px}#log{left:8px;transform:translate(0,20px);font-size:14px;padding:5px 13px;bottom:calc(var(--dk,111px) + 6px)}#log.on{transform:none}#toast{top:70px}.sm{min-height:36px;padding:5px 11px}h1{font-size:17vh}#skip{top:12px;left:14px;bottom:auto;right:auto;font-size:18px;padding:10px 18px;min-height:42px}#cred{bottom:auto;top:8px}#title{gap:8px;padding:2vh 5vw}#title p{font-size:15px;padding:6px 12px;max-width:17em}.go{padding:10px 22px;min-height:44px;font-size:20px}#lvw{padding:5px 12px;max-width:none}#lv{margin-top:2px}#lv button{width:34px;height:34px}.bub{font-size:15px;padding:6px 12px}}
 @media(max-height:370px) and (min-width:560px){#title p{display:none}h1{font-size:23vh}}
 @media(max-width:700px) and (max-height:600px){h1{font-size:19vw}#title{gap:9px;padding-top:3vh}#title p{font-size:15px;padding:7px 12px}.go{padding:12px 24px;min-height:46px}#lvw{padding:6px 12px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#win.on div{transform:rotate(-4deg)}}
 </style></head><body class="title">
 <div id="load">Loading the ship...</div>
 <canvas id="gl" aria-label="A ship's kitchen with three sailors and a captain"></canvas>
@@ -79,7 +86,7 @@ body.talk #dock,body.talk #albb,body.talk #top span{display:none}
 <section id="note"><header>Captain says <span id="num"></span><button class="sm" id="rep">Listen</button><button class="sm" id="hint">Hint</button></header><p id="txt"></p><p id="ht"></p></section>
 <div id="log" role="status"></div><button class="go" id="skip">Skip</button>
 <div id="dock"><div id="line"></div><div id="cards"></div></div></div>
-<div id="toast"></div><div id="tip"></div><div id="panel" role="dialog"></div>
+<div id="win" role="status"></div><canvas id="conf" aria-hidden="true"></canvas><div id="toast"></div><div id="tip"></div><div id="panel" role="dialog"></div>
 <script type="application/json" id="voice">/*VOICE*/</script>
 <script>
 // tell the player what to do when the browser has no 3D support, or the game cannot start

@@ -194,6 +194,7 @@ const glassM = new THREE.MeshPhysicalMaterial({ color: 0xcfeef2, roughness: 0.05
   for (const x of [-0.36, 0.36]) for (const r of [0.08, 0.15, 0.22]) { const t = mesh(new THREE.TorusGeometry(r, 0.022, 8, 28), K.coil, x, 1.03, 0.06, st, false); t.rotation.x = Math.PI / 2; }
   for (let i = 0; i < 4; i++) { const k = cyl(0.055, 0.055, 0.06, sigred, -0.45 + i * 0.3, 0.88, 0.55, st); k.rotation.x = Math.PI / 2; }
   K.stoveLight = new THREE.PointLight(0xff7a2a, 0, 4, 1.8); K.stoveLight.position.set(0, 1.5, 0.3); if (!Q.low) st.add(K.stoveLight);
+  const pan = grp(-1.2, 1.05, -2.02, ship); lathe([[0, 0], [0.44, 0], [0.52, 0.1], [0.5, 0.1], [0.43, 0.02], [0, 0.02]], mat(0x22282b, 0.35, 0.6), 0, 0, 0, pan).material.side = 2; const ph = caps(0.035, 0.4, wood, 0.62, 0.1, 0.32, pan); ph.rotation.set(0, -0.5, Math.PI / 2);
   const hood = lathe([[0.75, 0], [0.75, 0.12], [0.3, 0.6], [0.3, 1.2]], steel, -1.2, 2.55, -2.25, ship); hood.scale.set(1, 1, 0.6); hood.castShadow = false;
   // window
   const wf = grp(-3.05, 2.65, -2.66, ship); for (const [w, h, x, y] of [[2.2, 0.12, 0, 0.68], [2.2, 0.12, 0, -0.68], [0.12, 1.4, -1.04, 0], [0.12, 1.4, 1.04, 0]]) box(w, h, 0.16, brass, x, y, 0, wf, 0.04);
@@ -235,6 +236,7 @@ const build = {
   bread(g) { const m = vinyl(0xb9853f); const b = caps(0.17, 0.42, m, 0, 0.17, 0, g); b.rotation.z = Math.PI / 2; b.scale.set(1, 1, 1.15); for (let i = -1; i < 2; i++) { const s = box(0.05, 0.03, 0.26, mat(0xe8c78c, 0.8), i * 0.16, 0.335, 0, g, 0.01); s.rotation.y = 0.4; } for (let i = 0; i < 12; i++) { const a = rnd(0, 3.1), x = rnd(-0.28, 0.28); const q = ball(rnd(0.035, 0.07), mat(0x5fae5a, 0.95), x, 0.17 + Math.sin(a) * 0.15, Math.cos(a) * 0.17, g, 8); } return 0.36; },
   plates(g) { g.userData.dirt = []; for (let i = 0; i < 5; i++) { lathe([[0, 0.02], [0.2, 0.02], [0.33, 0.07], [0.34, 0.085], [0.2, 0.045], [0, 0.045]], mat(0xfafaf5, 0.18, 0, { clearcoat: 1 }), 0, i * 0.062, 0, g); if (i % 2 === 0) { const r = mesh(new THREE.TorusGeometry(0.33, 0.012, 6, 40), mat(0x2b7fb8, 0.3), 0, i * 0.062 + 0.078, 0, g, false); r.rotation.x = Math.PI / 2; } } for (let i = 0; i < 9; i++) { const d = ball(rnd(0.03, 0.08), mat(i % 2 ? 0x7a4a1f : 0x7f9a34, 0.7), rnd(-0.2, 0.2), 0.3, rnd(-0.2, 0.2), g, 8); d.scale.y = 0.4; g.userData.dirt.push(d); } for (let i = 0; i < 6; i++) { const a = rnd(0, TAU), d = ball(0.05, mat(0x7a4a1f, 0.7), Math.cos(a) * 0.32, rnd(0.08, 0.3), Math.sin(a) * 0.32, g, 8); g.userData.dirt.push(d); } return 0.36; },
   onion(g) { const m = vinyl(0xb0609a); lathe([[0, 0], [0.13, 0.02], [0.21, 0.13], [0.17, 0.26], [0.05, 0.34], [0.03, 0.44], [0, 0.45]], m, 0, 0, 0, g); for (let i = 0; i < 3; i++) { const c = mesh(new THREE.ConeGeometry(0.02, 0.18, 6), mat(0x8fae4b, 0.8), (i - 1) * 0.02, 0.5, 0, g); c.rotation.z = (i - 1) * 0.4; } return 0.45; },
+  potato(g) { lathe([[0.02, 0.02], [0.2, 0.02], [0.34, 0.16], [0.36, 0.17], [0.33, 0.15], [0.19, 0.05], [0.02, 0.05]], vinyl(0x2b7fb8), 0, 0, 0, g).material.side = 2; const m = mat(0xc79a5b, 0.85); for (const [x, y, z] of [[-0.12, 0.13, 0.05], [0.13, 0.13, 0.04], [0, 0.13, -0.12], [0.01, 0.25, 0.01]]) { const q = ball(0.125, m, x, y, z, g, 16); q.scale.set(1.2, 0.85, 0.95); q.rotation.y = x * 9; } return 0.38; },
   flour(g) { box(0.42, 0.56, 0.3, mat(0xf0e4c8, 0.95), 0, 0.28, 0, g, 0.08); box(0.36, 0.07, 0.22, mat(0xe2d2ae, 0.95), 0, 0.58, 0, g, 0.02); const t = tex(256, 256, (c, w, h) => { c.fillStyle = '#2b7fb8'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 72px Impact,"Arial Black",sans-serif'; c.textAlign = 'center'; c.fillText('FLOUR', w / 2, 154); }); mesh(new THREE.PlaneGeometry(0.32, 0.3), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }), 0, 0.3, 0.165, g, false); return 0.62; },
   cake(g) { cyl(0.42, 0.42, 0.03, steel, 0, 0.02, 0, g, 40); const p = vinyl(0xf28fa6), w = vinyl(0xfff6ea); cyl(0.36, 0.36, 0.22, w, 0, 0.14, 0, g, 40); cyl(0.37, 0.37, 0.06, p, 0, 0.27, 0, g, 40); cyl(0.23, 0.23, 0.18, w, 0, 0.38, 0, g, 40); cyl(0.24, 0.24, 0.05, p, 0, 0.48, 0, g, 40); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; ball(0.05, i % 2 ? w : sigred, Math.cos(a) * 0.3, 0.32, Math.sin(a) * 0.3, g, 10); const d = ball(0.055, p, Math.cos(a) * 0.36, 0.21, Math.sin(a) * 0.36, g, 10); d.scale.y = 1.6; } for (let i = 0; i < 3; i++) { const x = (i - 1) * 0.1; cyl(0.018, 0.018, 0.16, [navy, brass, navy][i], x, 0.58, 0, g, 8); const f = ball(0.03, new THREE.MeshStandardMaterial({ color: 0xffd070, emissive: 0xff9a20, emissiveIntensity: 3 }), x, 0.69, 0, g, 8); f.scale.y = 1.7; f.castShadow = false; } return 0.7; },
   box(g) { // no two boards share a plane, so nothing flickers when the ship rolls
@@ -245,7 +247,14 @@ const build = {
     mesh(new THREE.PlaneGeometry(0.8, 0.55), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }), 0, 0.41, 0.385, g, false);
     return 0.82; }
 };
-for (const k in build) { const g = grp(0, 0, 0, ship); const h = build[k](g); ITEM[k] = { k, g, h, place: null, on: true }; }
+// what the food looks like after "cut"
+const sliced = {
+  fish(s) { for (let i = 0; i < 5; i++) { const x = -0.34 + i * 0.17; const q = cyl(0.15 - Math.abs(i - 1.8) * 0.02, 0.15 - Math.abs(i - 1.8) * 0.02, 0.09, vinyl(0x4d9fc4), x, 0.12, 0, s, 18); q.rotation.z = Math.PI / 2 - 0.35; const n = cyl(0.115 - Math.abs(i - 1.8) * 0.02, 0.115 - Math.abs(i - 1.8) * 0.02, 0.096, mat(0xf7b7a0, 0.5), x, 0.12, 0, s, 18); n.rotation.z = Math.PI / 2 - 0.35; } },
+  onion(s) { for (let i = 0; i < 7; i++) { const a = i * 2.4, d = i ? 0.17 : 0; for (const q of [0.12, 0.075]) { const t = mesh(new THREE.TorusGeometry(q, 0.02, 8, 22), q > 0.1 ? vinyl(0xb0609a) : vinyl(0xf6e6f2), Math.cos(a) * d, 0.04 + i * 0.018, Math.sin(a) * d, s); t.rotation.x = Math.PI / 2 + 0.15 * Math.sin(a); } } },
+  potato(s) { for (let i = 0; i < 11; i++) { const a = i * 2.4, d = 0.05 + 0.022 * i; const q = box(0.24, 0.07, 0.07, vinyl(0xf6d878), Math.cos(a) * d, 0.05 + (i % 3) * 0.06, Math.sin(a) * d, s, 0.015); q.rotation.y = a * 1.7; } },
+  bread(s) { for (let i = 0; i < 5; i++) { const q = cyl(0.17, 0.17, 0.07, vinyl(0xb9853f), -0.3 + i * 0.15, 0.15, 0, s, 20); q.rotation.z = Math.PI / 2 - 0.3; const n = cyl(0.145, 0.145, 0.076, mat(0xf0dcae, 0.9), -0.3 + i * 0.15, 0.15, 0, s, 20); n.rotation.z = Math.PI / 2 - 0.3; ball(0.04, mat(0x5fae5a, 0.95), -0.27 + i * 0.15, 0.22, 0.05, s, 8); } }
+};
+for (const k in build) { const g = grp(0, 0, 0, ship); const h = build[k](g); if (sliced[k]) { const s = g.userData.slices = grp(0, 0, 0, g); sliced[k](s); s.visible = false; } ITEM[k] = { k, g, h, place: null, on: true }; }
 
 // ---------- people ----------
 const stripe = tex(64, 256, (c, w, h) => { c.fillStyle = '#fbf7ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d4c80'; for (let y = 10; y < h; y += 42) c.fillRect(0, y, w, 19); });
@@ -261,6 +270,8 @@ function person(o) {
   if (!o.officer) { const sc = mesh(new THREE.TorusGeometry(0.2, 0.055, 10, 30), o.scarf, 0, 0.66, 0.02, P.torso); sc.rotation.x = Math.PI / 2 + 0.25; const kn = ball(0.06, o.scarf, 0, 0.58, 0.27 * W, P.torso, 12); const tl = mesh(new THREE.ConeGeometry(0.07, 0.22, 8), o.scarf, 0, 0.46, 0.31 * W, P.torso); }
   else { for (let i = 0; i < 3; i++) ball(0.032, brass, 0, 0.5 - i * 0.16, (0.29 + i * 0.02) * W, P.torso, 10); for (const s of [-1, 1]) { const e = box(0.2, 0.05, 0.16, brass, s * 0.33 * W, 0.62, 0, P.torso, 0.02); e.rotation.z = -s * 0.3; } for (let i = 0; i < 6; i++) box(0.055, 0.04, 0.02, mat([0xd8402f, 0x2b7fb8, 0xf5b82e, 0x3f9d6b, 0xd8402f, 0x2b7fb8][i], 0.5), 0.1 + (i % 3) * 0.06, 0.52 - (i > 2 ? 0.05 : 0), 0.265 * W, P.torso, 0.005); }
   P.arms = [-1, 1].map(s => { const a = grp(s * 0.36 * W, 1.18, 0, b); caps(0.1 * Math.sqrt(W), 0.32, o.officer ? shirt : stripeM, 0, -0.22, 0, a); ball(0.115 * Math.sqrt(W), skin, 0, -0.49, 0, a, 16); return a; });
+  const link = (a, c, rad, m, par) => { const d = c.clone().sub(a), q = caps(rad, Math.max(0.01, d.length() - rad), m, 0, 0, 0, par); q.position.copy(a).add(c).multiplyScalar(0.5); q.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); return q; };
+  P.sal = grp(-0.36 * W, 1.18, 0, b); { const S0 = V3(0, 0, 0), E = V3(-0.3, 0.2, 0.1), H = V3(0.36 * W - 0.335, 0.62, 0.25), sm = o.officer ? shirt : stripeM, ar = 0.1 * Math.sqrt(W); link(S0, E, ar, sm, P.sal); link(E, H.clone().lerp(E, 0.22), ar * 0.92, sm, P.sal); const fl = ball(0.115, skin, H.x, H.y, H.z, P.sal, 16); fl.scale.set(1.25, 0.42, 0.75); fl.rotation.z = 0.5; } P.sal.visible = false; P.salT = 0;
   const h = P.head = grp(0, 1.5, 0, b);
   const hd = ball(0.36, skin, 0, 0.16, 0, h, 32); hd.scale.set(1, o.long || 0.96, 0.95);
   const nose = ball(0.085, vinyl(o.nose || o.skin), 0, 0.12, 0.36, h, 16); nose.scale.set(1.05, 0.9, 1);
@@ -313,7 +324,7 @@ function blob(r, m, x, y, z, p) { const s = new THREE.Shape(), n = 11, pt = []; 
 const SP = { eggs: [0xfffbea, 0xffb21e], cake: [0xfff1e2, 0xf28fa6], flour: [0xffffff, 0xf2ead8], plates: [0xfafaf5, 0x2b7fb8], bread: [0xb9853f, 0x5fae5a], mud: [0x6b4a2c, 0x573a20] };
 function splat(kind, tag, p) {
   const g = grp(p.x, p.y, p.z, ship), [a, b] = SP[kind].map(c => mat(c, kind === 'flour' ? 1 : 0.2, 0));
-  if (tag === 'captain' || tag === 'admiral') { const w = WHO[tag]; w.head.add(g); g.position.set(0, 0, 0); for (let i = 0; i < 16; i++) { const q = ball(rnd(0.05, 0.12), i % 3 ? a : b, rnd(-0.26, 0.26), rnd(-0.55, 0.58), rnd(0.24, 0.36), g, 10); q.scale.z = 0.5; } }
+  if (tag === 'captain' || tag === 'admiral' || tag === 'sleepy') { const w = WHO[tag]; w.head.add(g); g.position.set(0, 0, 0); for (let i = 0; i < 16; i++) { const q = ball(rnd(0.05, 0.12), i % 3 ? a : b, rnd(-0.26, 0.26), rnd(-0.55, 0.58), rnd(0.24, 0.36), g, 10); q.scale.z = 0.5; } }
   else if (kind === 'plates') for (let i = 0; i < 14; i++) { const s = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.025, 3), i % 4 ? a : b, rnd(-0.6, 0.6), 0.02, rnd(-0.4, 0.4), g); s.rotation.y = rnd(0, 6); s.scale.setScalar(rnd(0.5, 1.2)); }
   else if (kind === 'mud') { const f = blob(0.1, a, 0, 0.002, 0, g); f.scale.set(1, 1.7, 1); }
   else { blob(0.48, a, 0, 0.004, 0, g); for (let i = 0; i < 4; i++) blob(rnd(0.07, 0.15), a, rnd(-0.75, 0.75), 0.004, rnd(-0.45, 0.45), g); for (let i = 0; i < 4; i++) { const q = ball(kind === 'flour' ? 0.12 : 0.1, b, rnd(-0.28, 0.28), 0.03, rnd(-0.22, 0.22), g, 14); q.scale.y = 0.45; } }
@@ -338,10 +349,10 @@ function bake(root, moving) {
   const flags = Q.low ? [] : ship.flags; if (Q.low) ship.flags = [];
   bake(ship, new Set([...part, ...items, ...people.map(p => p.g), ship.radar, chick, pI, ...flags]));
   const none = new Set(); part.forEach(p => bake(p, none)); bake(ship.radar, none); [...gulls, chick].forEach(b => { b.w.forEach(w => bake(w, none)); bake(b, new Set(b.w)); });
-  for (const i of items) bake(i, new Set([...(i.userData.dirt || []), i.userData.body].filter(Boolean)));
+  for (const i of items) { const s = i.userData.slices; if (s) { s.visible = true; bake(s, new Set()); s.visible = false; } bake(i, new Set([...(i.userData.dirt || []), i.userData.body, s].filter(Boolean))); }
   for (const P of people) {
     const eyeParts = P.eyes.flatMap(e => [e.p, e.lid]); P.eyes.forEach(e => bake(e, new Set([e.p, e.lid])));
-    [P.hat, P.hair, P.tears, ...P.legs].forEach(q => bake(q, none)); P.arms.forEach(a => bake(a, new Set([P.sponge])));
+    [P.hat, P.hair, P.tears, ...P.legs].forEach(q => bake(q, none)); P.arms.forEach(a => bake(a, new Set([P.sponge]))); P.sal.visible = true; bake(P.sal, none); P.sal.visible = false;
     bake(P.torso, new Set([P.tm])); bake(P.head, new Set([P.hat, P.hair, P.tears, P.mouth, P.hd, ...P.brows, ...P.eyes]));
   }
   bake(K.paper, none);
@@ -352,7 +363,7 @@ if (Q.low) for (const P of Object.values(WHO)) for (const o of [...P.eyes, ...P.
 // ---------- render pipeline ----------
 let composer = null; const view = { w: 1, h: 1 };
 function pipeline() {
-  const w = innerWidth, h = Math.max(120, innerHeight - (document.body.className === 'game' ? $('#dock').offsetHeight : 0)); view.w = w; view.h = h; $('#gl').style.height = h + 'px'; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.low ? Q.pr : 2)); renderer.setSize(w, h, false);
+  const w = innerWidth, h = Math.max(120, innerHeight - (document.body.classList.contains('game') && !document.body.classList.contains('talk') ? $('#dock').offsetHeight : 0)); view.w = w; view.h = h; $('#gl').style.height = h + 'px'; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.low ? Q.pr : 2)); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (Q.low) { composer = null; return; }
   if (!composer) {

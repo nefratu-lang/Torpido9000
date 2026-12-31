@@ -37,7 +37,7 @@ a('f_intro','f',"Hey, Chief! I'm Flash! I'm the fastest sailor on this ship, and
 a('s_intro','s',"Hello, Chief. I'm Sleepy. I'm very careful, but I'm always so tired.")
 a('c_intro1','c',"Ah, good morning, Chief! The Admiral is coming today, and just look at this kitchen. It's a disaster!")
 a('c_intro2','c',"These three are your sailors. They do exactly what you say. And I mean exactly.")
-for k,v in {'hat':"Excuse me, what is that on my head?",'wet':"Hey! I already had a shower this morning!",'read':"Can't you see I'm reading?",'splat':"Oh no, look at my beautiful uniform!",'hair':"My hair! What have you done to my hair?",'dark':"Hey! Who turned off the lights?",'gull':"Oh, wonderful. That bird is bringing it back.",'chick':"Why is there a chicken in my kitchen?",'good1':"Good work, Chief!",'good2':"Excellent! Well done!",'good3':"That's right! To be honest, I'm surprised.",'good4':"Very nice. Now we're getting somewhere.",'music':"Well, that was fun. Now, back to work!",'bad1':"Hmm. Think about your words, Chief.",'bad2':"Well, that's what you said. But is it what you wanted?",'skip':"Oh, you already did that. Very good!",'cakegone':"Wait a minute. Who ate the cake?",'ready':"The kitchen's ready! Quick, stand up straight. The Admiral is here!"}.items(): a('c_'+k,'c',v)
+for k,v in {'hat':"Excuse me, what is that on my head?",'wet':"Hey! I already had a shower this morning!",'read':"Can't you see I'm reading?",'splat':"Oh no, look at my beautiful uniform!",'dark':"Hey! Who turned off the lights?",'gull':"Oh, wonderful. That bird is bringing it back.",'chick':"Why is there a chicken in my kitchen?",'good1':"Good work, Chief!",'good2':"Excellent! Well done!",'good3':"That's right! To be honest, I'm surprised.",'good4':"Very nice. Now we're getting somewhere.",'music':"Well, that was fun. Now, back to work!",'bad1':"Hmm. Think about your words, Chief.",'bad2':"Well, that's what you said. But is it what you wanted?",'skip':"Oh, you already did that. Very good!",'cakegone':"Wait a minute. Who ate the cake?",'ready':"The kitchen's ready! Quick, stand up straight. The Admiral is here!"}.items(): a('c_'+k,'c',v)
 M=["Sleepy is still asleep, but we need him. Can you get him up, please?",
 "Look, there are eggs on the floor! They have to stay cold, you know. Let's find a better place for them.",
 "The fridge is still open, and all our food is getting warm!",
@@ -52,4 +52,21 @@ M=["Sleepy is still asleep, but we need him. Can you get him up, please?",
 for i,t in enumerate(M): a(f'm{i}','c',t)
 for k,v in {'hello':"Good morning, everyone! I'm here for the inspection.",'floor':"Hold on. What's this on the floor?",'head':"Captain, why is there something on your head?",'ok':"Hmm. Very clean. Very nice indeed.",'great':"What a perfect kitchen! Well done, everybody. Come on, give me five!",'bad':"Well, this kitchen is, um, interesting. But I like your sailors. Come on, give me five!",'end':"Chief! That's not what I meant!"}.items(): a('a_'+k,'a',v)
 a('f_five1','f',"Five what, sir?");a('t_five2','t',"Five eggs, sir! Here you are!")
+for k,v in {'give':'give','potato':'the potatoes','captain_to':'to the captain','captain_at':'at the captain','sleepy_to':'to Sleepy','sleepy_at':'at Sleepy','tiny_to':'to Tiny','flash_to':'to Flash'}.items(): a('w_'+k,'n',v)
+G2={
+'noway':("No way, Chief! I can't do that!","No way, Chief! He's my friend!","Oh no, Chief. That isn't a good idea."),
+'cool':("Brr! It's so cold in here!","Brr! It's freezing! Let me out!","Brr. Now I'm really awake."),
+'bath':("Ooh, bubbles! I love bubbles!","Hey! The water is cold!","Mmm, what a nice, warm bath."),
+'up':("Look at me, Chief! I'm so tall!","Woo-hoo! I can see everything!","It's nice up here. Good night."),
+'smelly':("Ugh, it smells terrible in here!","Ugh! What's that smell?","It smells bad, but it's quiet in here."),
+'thanks':("For me? Thank you, Chief!","Oh, for me? Thanks, Chief!","For me? That's very kind."),
+'pieces':("There! Nice small pieces!","Done! That was fast!","There. Nice and slowly."),
+'hooray':("Hooray!","Hooray! We did it!","Hooray.")}
+for k,v in G2.items():
+  for s,t in zip('tfs',v): a(s+'_'+k,s,t)
+a('t_tickle','t',"Hey, stop! That tickles!");a('f_tickle','f',"Hey, stop it! That tickles!")
+a('t_awake','t',"But I'm already awake, Chief!");a('f_awake','f',"I'm awake, Chief! I'm always awake!")
+a('f_lift','f',"No, no, no! He's too heavy for me!");a('s_lift','s',"He's too heavy, Chief. Ask Tiny.")
+a('s_hey','s',"Hey! What did I do?")
+for k,v in {'view':"Hmm. What a nice view from up here!",'moved':"Excuse me! I was reading my newspaper!",'cool':"Brr! It's freezing in here! Get me out!",'bath':"I didn't ask for a bath!",'smelly':"Why am I in the bin?",'thanks':"Oh! Thank you, sailor!",'yum':"Mmm, that's delicious! Thank you!",'yuck':"Ugh! What is this?",'chef':"Wow! Fish, onions and potatoes! You're a real chef!"}.items(): a('c_'+k,'c',v)
 json.dump(L,open('lines.json','w'))
